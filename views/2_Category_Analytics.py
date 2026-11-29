@@ -5,6 +5,12 @@ from __future__ import annotations
 import streamlit as st
 
 from src.utils.formatters import format_currency_vnd, format_vn_compact
+from src.visualization.cached_queries import (
+    cached_category_growth_matrix,
+    cached_category_price_dist,
+    cached_category_summary,
+    cached_top_products,
+)
 from src.visualization.chart_factory import CORAL_COLOR, PRIMARY_COLOR, ChartFactory
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
@@ -32,7 +38,7 @@ render_page_header(
     badge="Phân hệ 02",
 )
 
-df_cat = analytics_service.category.get_category_summary_table(
+df_cat = cached_category_summary(
     week_number=sel_week,
     official_only=off_only,
     exclude_anomalies=excl_anom,
@@ -147,8 +153,8 @@ with st.container(border=True):
         "Phân tán giá",
     )
     top10_cats = df_cat.sort_values(by=m_col, ascending=False).head(10)["category"].tolist()
-    df_prices = analytics_service.category.get_category_price_distribution(
-        week_number=sel_week, categories=top10_cats, official_only=off_only
+    df_prices = cached_category_price_dist(
+        week_number=sel_week, categories=tuple(top10_cats), official_only=off_only
     )
     if not df_prices.empty:
         p95 = df_prices["current_price"].quantile(0.95)
@@ -172,7 +178,7 @@ with st.container(border=True):
         "Đối chiếu trực quan diễn biến tiêu thụ của toàn bộ ngành hàng qua từng cặp tuần liên tiếp",
         "Heatmap đa kỳ",
     )
-    df_growth = analytics_service.category.get_category_growth_matrix(
+    df_growth = cached_category_growth_matrix(
         official_only=off_only, exclude_anomalies=excl_anom
     )
     if not df_growth.empty:
@@ -234,12 +240,13 @@ if sel_cat and sel_cat != "Tất cả":
             "Danh sách sản phẩm đóng góp doanh số và sản lượng lớn nhất trong ngành đang lọc",
             "Top 20 SP",
         )
-        df_cat_prods = analytics_service.product.get_top_products_by_sales_delta(
+        df_cat_prods = cached_top_products(
             week_number=sel_week,
             category=sel_cat,
             top_n=20,
             exclude_anomalies=excl_anom,
             official_only=off_only,
+            search_keyword="",
             sort_by=m_col,
         )
         render_product_table(df_cat_prods, max_rows=20, page_size=10, key_prefix="cat_drill_prods")

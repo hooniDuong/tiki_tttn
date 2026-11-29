@@ -5,6 +5,11 @@ from __future__ import annotations
 import streamlit as st
 
 from src.utils.formatters import format_vn_compact, format_vn_integer
+from src.visualization.cached_queries import (
+    cached_official_comparison,
+    cached_top_brands,
+    cached_top_sellers,
+)
 from src.visualization.chart_factory import CORAL_COLOR, PRIMARY_COLOR, ChartFactory
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
@@ -43,13 +48,13 @@ m_col = "estimated_revenue" if is_rev else "total_sales_delta"
 unit_label = "Doanh số (VNĐ)" if is_rev else "Lượt bán"
 share_col = "revenue_share_pct" if is_rev else "sales_share_pct"
 
-df_brands = analytics_service.seller.get_top_brands(
+df_brands = cached_top_brands(
     week_number=sel_week, top_n=25, category=sel_cat, official_only=off_only, sort_by=m_col
 )
-df_sellers = analytics_service.seller.get_top_sellers(
+df_sellers = cached_top_sellers(
     week_number=sel_week, top_n=25, category=sel_cat, official_only=off_only, sort_by=m_col
 )
-df_comp = analytics_service.seller.get_official_vs_non_official_comparison(
+df_comp = cached_official_comparison(
     week_number=sel_week, category=sel_cat
 )
 

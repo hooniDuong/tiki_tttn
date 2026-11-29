@@ -6,6 +6,7 @@ import streamlit as st
 
 from config.settings import settings
 from src.utils.formatters import format_vn_compact, format_vn_integer
+from src.visualization.cached_queries import cached_market_kpis, cached_sales_trend
 from src.visualization.chart_factory import CORAL_COLOR, PRIMARY_COLOR, ChartFactory
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
@@ -26,7 +27,7 @@ sel_cat = filters.get("selected_category")
 off_only = filters.get("official_only", False)
 excl_anom = filters.get("exclude_anomalies", True)
 
-kpis = analytics_service.market.get_market_overview_kpis(
+kpis = cached_market_kpis(
     week_number=sel_week,
     category=sel_cat,
     official_only=off_only,
@@ -139,7 +140,7 @@ with k4:
     )
 
 # ── Quick Executive Trend Preview ────────────────────────────────────────────
-df_trend = analytics_service.market.get_sales_trend_by_week(
+df_trend = cached_sales_trend(
     category=sel_cat, official_only=off_only, exclude_anomalies=excl_anom
 )
 if not df_trend.empty and len(df_trend) >= 2:
@@ -186,14 +187,14 @@ if not df_trend.empty and len(df_trend) >= 2:
 render_section_header("Hệ thống 8 Phân hệ Phân tích Chuyên sâu", "Chọn trực tiếp phân hệ bên dưới hoặc từ thanh điều hướng bên trái")
 
 _MODULES = [
-    ("01", "Báo cáo Thị trường Tổng quan", "Toàn cảnh doanh số, lượt bán, phân khúc mức giá, thị phần Top thương hiệu, gian hàng và sản phẩm bán chạy.", "pages/1_Market_Overview.py"),
-    ("02", "Phân tích Chi tiết Ngành hàng", "Xếp hạng 26 ngành hàng chuẩn hóa, hiệu suất bình quân/SP, phân tán giá (Box Plot) và Heatmap tăng trưởng.", "pages/2_Category_Analytics.py"),
-    ("03", "Phân tích Sản phẩm & Lịch sử Giá", "Bảng xếp hạng sản phẩm chủ lực, phát hiện điều chỉnh giá mạnh và tra cứu đường cong lịch sử từng mã SP.", "pages/3_Product_Analytics.py"),
-    ("04", "Chiến lược Giá & Khuyến mại", "Phân tích 8 dải mức giá thương mại điện tử, độ sâu chiết khấu và kiểm định tương quan Pearson / Spearman.", "pages/4_Pricing_Promotion.py"),
-    ("05", "Đánh giá Sao & Nhận xét (Social Proof)", "Đo lường tác động của điểm xếp hạng sao và quy mô nhận xét tích lũy đến tốc độ tiêu thụ hàng ngày.", "pages/5_Rating_Review.py"),
-    ("06", "Thương hiệu & Hệ sinh thái Gian hàng", "Độ tập trung thị phần thương hiệu, bảng xếp hạng shop khử trùng lặp và đối sánh Official vs Gian hàng thường.", "pages/6_Brand_Seller.py"),
-    ("07", "Phân tích Nâng cao & Học máy (ML)", "Phân cụm K-Means 5 chiều + giảm chiều PCA, phân loại động lượng xu hướng đa kỳ và Isolation Forest.", "pages/7_Advanced_Analytics.py"),
-    ("08", "Kiểm toán Chất lượng & Dữ liệu Nguồn", "Giám sát tỷ lệ bản ghi hợp lệ, bản đồ nhiệt khuyết thiếu trường dữ liệu và quản trị lịch sử nạp tuần.", "pages/8_Data_Quality.py"),
+    ("01", "Báo cáo Thị trường Tổng quan", "Toàn cảnh doanh số, lượt bán, phân khúc mức giá, thị phần Top thương hiệu, gian hàng và sản phẩm bán chạy.", "views/1_Market_Overview.py"),
+    ("02", "Phân tích Chi tiết Ngành hàng", "Xếp hạng 26 ngành hàng chuẩn hóa, hiệu suất bình quân/SP, phân tán giá (Box Plot) và Heatmap tăng trưởng.", "views/2_Category_Analytics.py"),
+    ("03", "Phân tích Sản phẩm & Lịch sử Giá", "Bảng xếp hạng sản phẩm chủ lực, phát hiện điều chỉnh giá mạnh và tra cứu đường cong lịch sử từng mã SP.", "views/3_Product_Analytics.py"),
+    ("04", "Chiến lược Giá & Khuyến mại", "Phân tích 8 dải mức giá thương mại điện tử, độ sâu chiết khấu và kiểm định tương quan Pearson / Spearman.", "views/4_Pricing_Promotion.py"),
+    ("05", "Đánh giá Sao & Nhận xét (Social Proof)", "Đo lường tác động của điểm xếp hạng sao và quy mô nhận xét tích lũy đến tốc độ tiêu thụ hàng ngày.", "views/5_Rating_Review.py"),
+    ("06", "Thương hiệu & Hệ sinh thái Gian hàng", "Độ tập trung thị phần thương hiệu, bảng xếp hạng shop khử trùng lặp và đối sánh Official vs Gian hàng thường.", "views/6_Brand_Seller.py"),
+    ("07", "Phân tích Nâng cao & Học máy (ML)", "Phân cụm K-Means 5 chiều + giảm chiều PCA, phân loại động lượng xu hướng đa kỳ và Isolation Forest.", "views/7_Advanced_Analytics.py"),
+    ("08", "Kiểm toán Chất lượng & Dữ liệu Nguồn", "Giám sát tỷ lệ bản ghi hợp lệ, bản đồ nhiệt khuyết thiếu trường dữ liệu và quản trị lịch sử nạp tuần.", "views/8_Data_Quality.py"),
 ]
 
 for row_items in (_MODULES[:4], _MODULES[4:]):

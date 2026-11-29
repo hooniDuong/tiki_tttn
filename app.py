@@ -27,19 +27,19 @@ render_sidebar_brand()
 
 pages = {
     "Báo cáo tổng hợp": [
-        st.Page("pages/0_Control_Center.py", title="Trung tâm Điều hành", default=True, url_path=""),
-        st.Page("pages/1_Market_Overview.py", title="Báo cáo Thị trường", url_path="thi-truong"),
+        st.Page("views/0_Control_Center.py", title="Trung tâm Điều hành", default=True, url_path=""),
+        st.Page("views/1_Market_Overview.py", title="Báo cáo Thị trường", url_path="thi-truong"),
     ],
     "Phân tích chuyên sâu": [
-        st.Page("pages/2_Category_Analytics.py", title="Phân tích Ngành hàng", url_path="nganh-hang"),
-        st.Page("pages/3_Product_Analytics.py", title="Phân tích Sản phẩm", url_path="san-pham"),
-        st.Page("pages/4_Pricing_Promotion.py", title="Mức giá & Khuyến mại", url_path="gia-khuyen-mai"),
-        st.Page("pages/5_Rating_Review.py", title="Đánh giá & Nhận xét", url_path="danh-gia"),
-        st.Page("pages/6_Brand_Seller.py", title="Thương hiệu & Gian hàng", url_path="thuong-hieu-gian-hang"),
+        st.Page("views/2_Category_Analytics.py", title="Phân tích Ngành hàng", url_path="nganh-hang"),
+        st.Page("views/3_Product_Analytics.py", title="Phân tích Sản phẩm", url_path="san-pham"),
+        st.Page("views/4_Pricing_Promotion.py", title="Mức giá & Khuyến mại", url_path="gia-khuyen-mai"),
+        st.Page("views/5_Rating_Review.py", title="Đánh giá & Nhận xét", url_path="danh-gia"),
+        st.Page("views/6_Brand_Seller.py", title="Thương hiệu & Gian hàng", url_path="thuong-hieu-gian-hang"),
     ],
     "Mô hình & Quản trị": [
-        st.Page("pages/7_Advanced_Analytics.py", title="Phân tích Nâng cao & ML", url_path="hoc-may"),
-        st.Page("pages/8_Data_Quality.py", title="Chất lượng & Nguồn dữ liệu", url_path="chat-luong-du-lieu"),
+        st.Page("views/7_Advanced_Analytics.py", title="Phân tích Nâng cao & ML", url_path="hoc-may"),
+        st.Page("views/8_Data_Quality.py", title="Chất lượng & Nguồn dữ liệu", url_path="chat-luong-du-lieu"),
     ],
 }
 

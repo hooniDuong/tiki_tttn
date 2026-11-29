@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.ingestion.file_discovery import FileDiscovery
 from src.utils.formatters import format_vn_compact, format_vn_integer
+from src.visualization.cached_queries import cached_discovered_files, cached_quality_audit
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
     get_analytics_service,
@@ -25,7 +25,8 @@ render_page_header(
     badge="Phân hệ 08",
 )
 
-audit_stats = analytics_service.quality.get_system_audit_stats()
+quality_bundle = cached_quality_audit()
+audit_stats = quality_bundle["stats"]
 
 # ── Top Audit KPI Strip ───────────────────────────────────────────────────────
 k1, k2, k3, k4 = st.columns(4)
@@ -71,7 +72,7 @@ with tab_runs:
                 "Báo cáo Chất lượng Dữ liệu theo từng Kỳ quan sát",
                 "Tổng hợp số lượng bản ghi hợp lệ, cảnh báo nhẹ, bản ghi lỗi, trùng lặp và độ đầy đủ thông tin",
             )
-        df_quality = analytics_service.quality.get_quality_summary_table()
+        df_quality = quality_bundle["summary"]
 
         if df_quality.empty:
             render_empty_state("Chưa có báo cáo chất lượng nào được ghi nhận.")
@@ -121,7 +122,7 @@ with tab_missing:
             "Missingness Matrix",
         )
 
-        matrix_df = analytics_service.quality.get_missing_values_matrix()
+        matrix_df = quality_bundle["matrix"]
         if matrix_df.empty:
             render_empty_state("Chưa có dữ liệu ma trận khuyết thiếu.")
         else:
@@ -137,23 +138,10 @@ with tab_files:
             "File Discovery",
         )
 
-        discovery = FileDiscovery()
-        files = discovery.discover_files()
-
-        if not files:
+        file_data = cached_discovered_files()
+        if not file_data:
             render_empty_state("Chưa phát hiện file Data_Tiki_TuanN nào.")
         else:
-            file_data = [
-                {
-                    "Tuần": f"Tuần {f.week_number}",
-                    "Tên File": f.file_name,
-                    "Nguồn dữ liệu": "Google Drive" if f.source_type == "google_drive" else "Local Excel (.xlsx)",
-                    "Dung lượng (MB)": f"{f.size / (1024 * 1024):.2f} MB" if f.size else "N/A",
-                    "Trạng thái": "Trùng lặp" if f.is_duplicate else "Duy nhất (Hợp lệ)",
-                    "Ghi chú": f.status_note,
-                }
-                for f in files
-            ]
             st.dataframe(file_data, width="stretch", hide_index=True)
 
     with st.container(border=True):

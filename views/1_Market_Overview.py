@@ -14,6 +14,16 @@ from __future__ import annotations
 import streamlit as st
 
 from src.utils.formatters import format_vn_compact, format_vn_integer
+from src.visualization.cached_queries import (
+    cached_market_kpis,
+    cached_price_tiers,
+    cached_sales_trend,
+    cached_shop_type_share,
+    cached_top_brands,
+    cached_top_categories,
+    cached_top_products,
+    cached_top_sellers,
+)
 from src.visualization.chart_factory import CORAL_COLOR, PRIMARY_COLOR, ChartFactory
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
@@ -39,7 +49,7 @@ off_only = filters.get("official_only", False)
 excl_anom = filters.get("exclude_anomalies", True)
 kw = filters.get("search_keyword", "")
 
-kpis = analytics_service.market.get_market_overview_kpis(
+kpis = cached_market_kpis(
     week_number=sel_week,
     category=sel_cat,
     official_only=off_only,
@@ -120,7 +130,7 @@ with st.container(border=True):
         subtitle=unit_label,
         right_text="Top 12 ngành dẫn đầu",
     )
-    df_top_cats = analytics_service.market.get_top_categories_by_sales(
+    df_top_cats = cached_top_categories(
         week_number=sel_week,
         top_n=12,
         official_only=off_only,
@@ -149,7 +159,7 @@ with st.container(border=True):
         subtitle=f"{unit_label} phân bổ theo 8 phân khúc giá thương mại điện tử",
         right_text="Phân khúc giá",
     )
-    df_price_tiers = analytics_service.pricing.get_price_tiers_summary(
+    df_price_tiers = cached_price_tiers(
         week_number=sel_week,
         category=sel_cat,
         official_only=off_only,
@@ -173,14 +183,14 @@ with st.container(border=True):
 # ── 4. Top 10 Brands & Top 10 Sellers Donut Cards ────────────────────────────
 d_col1, d_col2 = st.columns(2)
 
-df_brands = analytics_service.seller.get_top_brands(
+df_brands = cached_top_brands(
     week_number=sel_week,
     top_n=20,
     category=sel_cat,
     official_only=off_only,
     sort_by=metric_col,
 )
-df_sellers = analytics_service.seller.get_top_sellers(
+df_sellers = cached_top_sellers(
     week_number=sel_week,
     top_n=20,
     category=sel_cat,
@@ -228,7 +238,7 @@ st_col1, st_col2 = st.columns(2)
 with st_col1:
     with st.container(border=True):
         render_card_header("Kiểu gian hàng", f"Cơ cấu {unit_label.lower()} giữa Official và Gian hàng thường", "Loại hình")
-        df_shop_type = analytics_service.market.get_shop_type_share(
+        df_shop_type = cached_shop_type_share(
             week_number=sel_week,
             category=sel_cat,
             exclude_anomalies=excl_anom,
@@ -252,7 +262,7 @@ with st_col1:
 with st_col2:
     with st.container(border=True):
         render_card_header("Diễn biến qua các kỳ quan sát", f"Xu hướng {unit_label.lower()} từ Tuần 1 đến nay", "Đa kỳ")
-        df_trend = analytics_service.market.get_sales_trend_by_week(
+        df_trend = cached_sales_trend(
             category=sel_cat, official_only=off_only, exclude_anomalies=excl_anom
         )
         if not df_trend.empty and len(df_trend) >= 2:
@@ -277,7 +287,7 @@ with st.container(border=True):
         subtitle=f"Xếp hạng theo {unit_label.lower()} kết hợp chỉ báo tăng trưởng kỳ trước",
         right_text="Top 50 SP",
     )
-    df_top_prods = analytics_service.product.get_top_products_by_sales_delta(
+    df_top_prods = cached_top_products(
         week_number=sel_week,
         category=sel_cat,
         top_n=50,

@@ -348,9 +348,11 @@ def render_sidebar_brand() -> None:
 
 def render_sidebar_status(analytics_service: AnalyticsService) -> None:
     """Renders connection mode badge and sync button at the bottom of the sidebar."""
+    from src.visualization.cached_queries import cached_available_weeks
+
     mode_label = "Google Sheets API" if settings.has_google_credentials else "Local Excel (.xlsx)"
     mode_dot = "#12B76A" if settings.has_google_credentials else "#F79009"
-    weeks = analytics_service.get_available_weeks()
+    weeks = cached_available_weeks()
     weeks_txt = f"{len(weeks)} tuần (W1–W{max(weeks)})" if weeks else "Chưa nạp"
 
     st.sidebar.markdown(
@@ -386,10 +388,15 @@ def render_sidebar_filters(
     show_keyword: bool = False,
 ) -> Dict[str, Any]:
     """Ensures CSS is loaded and renders the structured Metric-style Top Filter Panel."""
+    from src.visualization.cached_queries import (
+        cached_available_categories,
+        cached_available_weeks,
+    )
+
     inject_custom_css()
 
-    weeks = analytics_service.get_available_weeks()
-    categories = analytics_service.get_available_categories()
+    weeks = cached_available_weeks()
+    categories = cached_available_categories()
 
     default_week_label = f"Tuần {weeks[-1]}" if weeks else "Tất cả các kỳ"
     if "flt_week_label" not in st.session_state:

@@ -1,0 +1,201 @@
+# Mapping from raw column names (Vietnamese / English aliases) to canonical system field names
+# Canonical fields:
+# 1. product_name
+# 2. product_url
+# 3. image_url
+# 4. brand
+# 5. category
+# 6. current_price
+# 7. original_price
+# 8. discount_percent
+# 9. sold_count
+# 10. rating_score
+# 11. review_count
+# 12. shop_name
+# 13. shop_rating
+# 14. shop_review_count
+# 15. shop_followers
+# 16. is_official_shop
+# 17. shop_age_days
+# 18. collected_at
+
+mappings:
+  product_name:
+    required: true
+    aliases:
+      - "Tên Sản Phẩm"
+      - "Tên sản phẩm"
+      - "tên sản phẩm"
+      - "ten_san_pham"
+      - "product_name"
+      - "name"
+      - "title"
+      - "Tên"
+  product_url:
+    required: true
+    aliases:
+      - "Link"
+      - "link"
+      - "Link sản phẩm"
+      - "url"
+      - "product_url"
+      - "tiki_url"
+      - "Đường dẫn"
+  image_url:
+    required: false
+    aliases:
+      - "Hình Ảnh"
+      - "Hình ảnh"
+      - "hình ảnh"
+      - "hinh_anh"
+      - "image_url"
+      - "thumbnail"
+      - "image"
+      - "Ảnh"
+  brand:
+    required: false
+    aliases:
+      - "Thương Hiệu"
+      - "Thương hiệu"
+      - "thuong_hieu"
+      - "brand"
+      - "brand_name"
+      - "Hãng"
+  category:
+    required: false
+    aliases:
+      - "Danh mục"
+      - "Danh mục sản phẩm"
+      - "danh_muc"
+      - "category"
+      - "category_name"
+      - "Ngành hàng"
+      - "nganh_hang"
+  current_price:
+    required: true
+    aliases:
+      - "Giá bán"
+      - "Giá bán hiện tại"
+      - "gia_ban"
+      - "current_price"
+      - "price"
+      - "special_price"
+      - "Giá hiện tại"
+  original_price:
+    required: false
+    aliases:
+      - "Giá gốc"
+      - "gia_goc"
+      - "original_price"
+      - "list_price"
+      - "regular_price"
+      - "Giá niêm yết"
+  discount_percent:
+    required: false
+    aliases:
+      - "Phần trăm giảm giá"
+      - "Phần trăm giảm"
+      - "phan_tram_giam_gia"
+      - "discount_percent"
+      - "discount_rate"
+      - "discount"
+      - "Giảm giá"
+  sold_count:
+    required: true
+    aliases:
+      - "Số lượt đã bán"
+      - "Lượt đã bán"
+      - "so_luot_da_ban"
+      - "sold_count"
+      - "all_time_quantity_sold"
+      - "quantity_sold"
+      - "Đã bán"
+  rating_score:
+    required: false
+    aliases:
+      - "Điểm đánh giá"
+      - "Điểm đánh giá sản phẩm"
+      - "diem_danh_gia"
+      - "rating_score"
+      - "rating_average"
+      - "rating"
+      - "Điểm sao"
+  review_count:
+    required: false
+    aliases:
+      - "Số lượt review"
+      - "Số lượt đánh giá"
+      - "so_luot_review"
+      - "review_count"
+      - "reviews_count"
+      - "rating_count"
+      - "Số review"
+  shop_name:
+    required: true
+    aliases:
+      - "Tên shop"
+      - "Tên cửa hàng"
+      - "ten_shop"
+      - "shop_name"
+      - "seller_name"
+      - "Cửa hàng"
+  shop_rating:
+    required: false
+    aliases:
+      - "Điểm shop"
+      - "diem_shop"
+      - "shop_rating"
+      - "seller_rating"
+      - "seller_score"
+  shop_review_count:
+    required: false
+    aliases:
+      - "Tổng đánh giá shop"
+      - "tong_danh_gia_shop"
+      - "shop_review_count"
+      - "seller_review_count"
+  shop_followers:
+    required: false
+    aliases:
+      - "Số người theo dõi shop"
+      - "Người theo dõi shop"
+      - "so_nguoi_theo_doi_shop"
+      - "shop_followers"
+      - "seller_followers"
+      - "Theo dõi shop"
+  is_official_shop:
+    required: false
+    aliases:
+      - "Shop chính hãng"
+      - "Chính hãng"
+      - "shop_chinh_hang"
+      - "is_official_shop"
+      - "is_official"
+      - "tiki_trading"
+  shop_age_days:
+    required: false
+    aliases:
+      - "Số ngày shop tham gia"
+      - "Ngày shop tham gia"
+      - "so_ngay_shop_tham_gia"
+      - "shop_age_days"
+      - "seller_age_days"
+      - "days_active"
+  collected_at:
+    required: true
+    aliases:
+      - "Giờ cào"
+      - "Thời điểm thu thập"
+      - "gio_cao"
+      - "thoi_gian_cao"
+      - "collected_at"
+      - "crawl_time"
+      - "crawled_at"
+      - "timestamp"
+      - "Ngày cào"
+  description:
+    required: false
+    aliases:
+      - "Mô tả"
+      - "mo_ta"
+      - "description"

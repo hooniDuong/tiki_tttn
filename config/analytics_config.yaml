@@ -1,0 +1,57 @@
+# Analytics & Machine Learning Configuration
+
+metrics:
+  # Daily sales rate settings
+  minimum_days_between_observations: 0.1
+  max_acceptable_daily_sales: 50000
+
+  # Anomaly detection thresholds
+  anomaly_detection:
+    flag_negative_sales_delta: true
+    price_change_jump_threshold_pct: 150.0  # >150% price change is suspicious
+    sales_jump_zscore_threshold: 3.5
+    contamination_rate: 0.02  # for IsolationForest
+
+# Pricing Segmentation (VND)
+pricing:
+  segments:
+    - id: "budget"
+      label: "Dưới 100k"
+      min_price: 0
+      max_price: 100000
+    - id: "economy"
+      label: "100k - 300k"
+      min_price: 100000
+      max_price: 300000
+    - id: "mid_range"
+      label: "300k - 1 triệu"
+      min_price: 300000
+      max_price: 1000000
+    - id: "premium"
+      label: "1 - 5 triệu"
+      min_price: 1000000
+      max_price: 5000000
+    - id: "luxury"
+      label: "Trên 5 triệu"
+      min_price: 5000000
+      max_price: 1000000000
+
+# Machine Learning - K-Means Clustering
+clustering:
+  min_samples_required: 50
+  features:
+    - "current_price"
+    - "discount_percent"
+    - "rating_score"
+    - "review_count"
+    - "daily_sales_rate"
+  k_range: [2, 6]
+  default_k: 4
+  random_state: 42
+
+# Trend Classification Thresholds
+trend_classification:
+  min_observations_required: 2
+  growth_threshold_pct: 20.0     # Daily sales rate increased by > 20%
+  decline_threshold_pct: -20.0   # Daily sales rate decreased by > 20%
+  high_velocity_threshold: 10.0  # units/day

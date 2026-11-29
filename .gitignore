@@ -1,0 +1,40 @@
+# Python virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables & secrets
+.env
+*.env
+.streamlit/secrets.toml
+credentials*.json
+token*.json
+service_account*.json
+client_secret*.json
+
+# Data and DuckDB storage (large files)
+data/processed/
+data/analytics/
+data/cache/
+*.duckdb
+*.duckdb.wal
+
+# Logs
+logs/*.log
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

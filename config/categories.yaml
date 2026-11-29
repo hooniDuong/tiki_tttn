@@ -1,0 +1,116 @@
+# Canonical categories and known aliases / Excel 31-char truncation mappings
+
+categories:
+  - id: "nha-sach-tiki"
+    name: "Nhà Sách Tiki"
+    aliases:
+      - "Nhà Sách Tiki"
+      - "Sách"
+  - id: "nha-cua-doi-song"
+    name: "Nhà Cửa - Đời Sống"
+    aliases:
+      - "Nhà Cửa - Đời Sống"
+      - "Nhà Cửa Đời Sống"
+  - id: "dien-thoai-may-tinh-bang"
+    name: "Điện Thoại & Máy Tính Bảng"
+    aliases:
+      - "Điện Thoại & Máy Tính Bảng"
+      - "Điện Thoại & Máy Tính Bảng_Tuan"
+  - id: "do-choi-me-be"
+    name: "Đồ Chơi - Mẹ & Bé"
+    aliases:
+      - "Đồ Chơi - Mẹ & Bé"
+      - "Mẹ & Bé"
+  - id: "thiet-bi-so-phu-kien-so"
+    name: "Thiết Bị Số - Phụ Kiện Số"
+    aliases:
+      - "Thiết Bị Số - Phụ Kiện Số"
+      - "Phụ Kiện Số"
+  - id: "dien-gia-dung"
+    name: "Điện Gia Dụng"
+    aliases:
+      - "Điện Gia Dụng"
+  - id: "lam-dep-suc-khoe"
+    name: "Làm Đẹp - Sức Khỏe"
+    aliases:
+      - "Làm Đẹp - Sức Khỏe"
+      - "Làm Đẹp"
+  - id: "o-to-xe-may-xe-dap"
+    name: "Ô Tô - Xe Máy - Xe Đạp"
+    aliases:
+      - "Ô Tô - Xe Máy - Xe Đạp"
+  - id: "thoi-trang-nu"
+    name: "Thời trang nữ"
+    aliases:
+      - "Thời trang nữ"
+  - id: "bach-hoa-online"
+    name: "Bách Hóa Online"
+    aliases:
+      - "Bách Hóa Online"
+  - id: "the-thao-da-ngoai"
+    name: "Thể Thao - Dã Ngoại"
+    aliases:
+      - "Thể Thao - Dã Ngoại"
+  - id: "thoi-trang-nam"
+    name: "Thời trang nam"
+    aliases:
+      - "Thời trang nam"
+  - id: "cross-border-hang-quoc-te"
+    name: "Cross Border - Hàng Quốc Tế"
+    aliases:
+      - "Cross Border - Hàng Quốc Tế"
+      - "Cross Border - Hàng Quốc Tế_Tua"
+  - id: "laptop-may-vi-tinh-linh-kien"
+    name: "Laptop - Máy Vi Tính - Linh kiện"
+    aliases:
+      - "Laptop - Máy Vi Tính - Linh kiện"
+      - "Laptop - Máy Vi Tính - Linh kiệ"
+  - id: "giay-dep-nam"
+    name: "Giày - Dép nam"
+    aliases:
+      - "Giày - Dép nam"
+  - id: "dien-tu-dien-lanh"
+    name: "Điện tử - Điện lạnh"
+    aliases:
+      - "Điện tử - Điện lạnh"
+  - id: "giay-dep-nu"
+    name: "Giày - Dép nữ"
+    aliases:
+      - "Giày - Dép nữ"
+  - id: "may-anh-may-quay-phim"
+    name: "Máy Ảnh - Máy Quay Phim"
+    aliases:
+      - "Máy Ảnh - Máy Quay Phim"
+  - id: "phu-kien-thoi-trang"
+    name: "Phụ kiện thời trang"
+    aliases:
+      - "Phụ kiện thời trang"
+  - id: "thuc-pham-tuoi-song"
+    name: "Thực Phẩm Tươi Sống Giao Nhanh"
+    aliases:
+      - "Thực Phẩm Tươi Sống Giao Nhanh"
+      - "Thực Phẩm Tươi Sống Giao Nhanh_"
+  - id: "dong-ho-trang-suc"
+    name: "Đồng hồ và Trang sức"
+    aliases:
+      - "Đồng hồ và Trang sức"
+  - id: "balo-vali"
+    name: "Balo và Vali"
+    aliases:
+      - "Balo và Vali"
+  - id: "voucher-dich-vu"
+    name: "Voucher - Dịch vụ"
+    aliases:
+      - "Voucher - Dịch vụ"
+  - id: "tui-thoi-trang-nu"
+    name: "Túi thời trang nữ"
+    aliases:
+      - "Túi thời trang nữ"
+  - id: "tui-thoi-trang-nam"
+    name: "Túi thời trang nam"
+    aliases:
+      - "Túi thời trang nam"
+  - id: "cham-soc-nha-cua"
+    name: "Chăm sóc nhà cửa"
+    aliases:
+      - "Chăm sóc nhà cửa"

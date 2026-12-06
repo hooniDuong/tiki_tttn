@@ -77,9 +77,49 @@ class DuckDBStore(AnalyticsRepository):
         except Exception:
             return False
 
+    def _ensure_schema_migrations(self) -> None:
+        """Adds newly introduced columns (e.g. sub_category) to existing DuckDB databases safely."""
+        if not self.db_path.exists() or self.db_path.stat().st_size == 0:
+            return
+        try:
+            conn = duckdb.connect(str(self.db_path), read_only=True)
+            try:
+                cols = {
+                    (r[0], r[1])
+                    for r in conn.execute(
+                        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'main'"
+                    ).fetchall()
+                }
+            finally:
+                conn.close()
+
+            snap_extra = ["sub_category", "cat_level_3", "cat_level_4", "cat_level_5", "category_path"]
+            ppm_extra = [
+                "sub_category", "cat_level_3", "cat_level_4", "cat_level_5", "category_path",
+                "is_sold_approx_curr", "adjusted_sales_delta", "hist_avg_price",
+            ]
+            missing_snap = [c for c in snap_extra if ("clean_product_snapshots", c) not in cols]
+            missing_ppm = [c for c in ppm_extra if ("product_period_metrics", c) not in cols]
+            if missing_snap or missing_ppm:
+                wconn = self.get_connection(read_only=False)
+                try:
+                    for c in missing_snap:
+                        wconn.execute(f"ALTER TABLE clean_product_snapshots ADD COLUMN IF NOT EXISTS {c} VARCHAR")
+                    for c in missing_ppm:
+                        dtype = (
+                            "BOOLEAN" if c == "is_sold_approx_curr"
+                            else ("DOUBLE" if c in ("adjusted_sales_delta", "hist_avg_price") else "VARCHAR")
+                        )
+                        wconn.execute(f"ALTER TABLE product_period_metrics ADD COLUMN IF NOT EXISTS {c} {dtype}")
+                finally:
+                    wconn.close()
+        except Exception as exc:
+            logger.debug("Schema migration check skipped: %s", exc)
+
     def _init_tables(self) -> None:
         """Initializes tables in DuckDB if they do not exist."""
         if self._has_all_tables_readonly():
+            self._ensure_schema_migrations()
             return
 
         conn = self.get_connection(read_only=False)
@@ -110,6 +150,11 @@ class DuckDBStore(AnalyticsRepository):
                     image_url VARCHAR,
                     brand VARCHAR,
                     category VARCHAR,
+                    sub_category VARCHAR,
+                    cat_level_3 VARCHAR,
+                    cat_level_4 VARCHAR,
+                    cat_level_5 VARCHAR,
+                    category_path VARCHAR,
                     current_price DOUBLE,
                     original_price DOUBLE,
                     discount_percent DOUBLE,
@@ -149,6 +194,11 @@ class DuckDBStore(AnalyticsRepository):
                     product_key VARCHAR,
                     product_name VARCHAR,
                     category VARCHAR,
+                    sub_category VARCHAR,
+                    cat_level_3 VARCHAR,
+                    cat_level_4 VARCHAR,
+                    cat_level_5 VARCHAR,
+                    category_path VARCHAR,
                     brand VARCHAR,
                     shop_name VARCHAR,
                     seller_key VARCHAR,
@@ -176,7 +226,10 @@ class DuckDBStore(AnalyticsRepository):
                     product_url VARCHAR,
                     is_negative_sales_anomaly BOOLEAN,
                     is_price_jump_anomaly BOOLEAN,
-                    has_anomaly BOOLEAN
+                    has_anomaly BOOLEAN,
+                    is_sold_approx_curr BOOLEAN,
+                    adjusted_sales_delta DOUBLE,
+                    hist_avg_price DOUBLE
                 )
             """)
 
@@ -287,7 +340,8 @@ class DuckDBStore(AnalyticsRepository):
             conn.register("df_temp", df)
             cols = [
                 "product_key", "seller_key", "week_number", "product_name", "product_url",
-                "image_url", "brand", "category", "current_price", "original_price",
+                "image_url", "brand", "category", "sub_category", "cat_level_3", "cat_level_4",
+                "cat_level_5", "category_path", "current_price", "original_price",
                 "discount_percent", "sold_count", "is_sold_count_approx", "rating_score",
                 "review_count", "shop_name", "shop_rating", "shop_review_count",
                 "shop_followers", "is_official_shop", "shop_age_days", "collected_at",
@@ -331,7 +385,15 @@ class DuckDBStore(AnalyticsRepository):
                 [prev_week, curr_week],
             )
             conn.register("df_metrics_temp", df)
-            conn.execute("INSERT INTO product_period_metrics SELECT * FROM df_metrics_temp")
+            table_cols = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT column_name FROM information_schema.columns WHERE table_name = 'product_period_metrics' ORDER BY ordinal_position"
+                ).fetchall()
+            ]
+            avail_m_cols = [c for c in table_cols if c in df.columns]
+            m_cols_str = ", ".join(avail_m_cols)
+            conn.execute(f"INSERT INTO product_period_metrics ({m_cols_str}) SELECT {m_cols_str} FROM df_metrics_temp")
             logger.info("Saved %d product metrics for W%d->W%d to DuckDB.", len(df), prev_week, curr_week)
         finally:
             conn.close()

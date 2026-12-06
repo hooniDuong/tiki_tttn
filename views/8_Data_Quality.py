@@ -6,6 +6,7 @@ import streamlit as st
 
 from src.utils.formatters import format_vn_compact, format_vn_integer
 from src.visualization.cached_queries import cached_discovered_files, cached_quality_audit
+from src.visualization.chart_factory import PRIMARY_COLOR, ChartFactory
 from src.visualization.kpi_cards import render_kpi_card
 from src.visualization.ui_components import (
     get_analytics_service,
@@ -21,7 +22,7 @@ filters = render_sidebar_filters(analytics_service, show_top_filter_bar=False, s
 
 render_page_header(
     title="Kiểm toán Chất lượng Dữ liệu & Giám sát Hệ thống",
-    subtitle="Theo dõi tỷ lệ hợp lệ toàn kho, bản đồ nhiệt giá trị khuyết thiếu theo trường dữ liệu và trạng thái các file thu thập",
+    subtitle="Theo dõi tỷ lệ bản ghi đạt chuẩn toàn kho, kiểm tra tỷ lệ thiếu thông tin ở từng cột dữ liệu và độ phủ của 26 ngành hàng chính qua các tuần",
     badge="Phân hệ 08",
 )
 
@@ -34,49 +35,74 @@ with k1:
     render_kpi_card(
         title="Tổng bản ghi đã nạp",
         value=format_vn_compact(audit_stats["total_records_ingested"]),
-        subtext=f"Qua {audit_stats['total_crawl_runs']} kỳ quan sát",
+        subtext=f"Qua {audit_stats['total_crawl_runs']} tuần thu thập",
         icon_type="products",
     )
 with k2:
     render_kpi_card(
         title="Tỷ lệ bản ghi đạt chuẩn",
         value=f"{audit_stats['global_completeness_pct']}%",
-        subtext=f"{format_vn_integer(audit_stats['valid_records'])} hợp lệ · {format_vn_integer(audit_stats['warning_records'])} cảnh báo",
+        subtext=f"{format_vn_integer(audit_stats['valid_records'])} hợp lệ · {format_vn_integer(audit_stats['warning_records'])} cảnh báo nhẹ",
         icon_type="quality",
     )
 with k3:
     render_kpi_card(
-        title="Cặp sản phẩm đối sánh đa kỳ",
+        title="Cặp sản phẩm ghép nối đa kỳ",
         value=format_vn_compact(audit_stats["matched_pairs_total"]),
-        subtext="Tổng số lượt ghép cặp W(t-1) → W(t)",
+        subtext="Tổng số lượt khớp mã SP giữa 2 tuần liên tiếp",
         icon_type="sales",
     )
 with k4:
     render_kpi_card(
         title="Bản ghi gắn cờ dị thường",
         value=format_vn_integer(audit_stats["anomaly_records"]),
-        subtext="Được cô lập khỏi tổng sản lượng sạch",
+        subtext="Đã cô lập khỏi thống kê doanh số sạch",
         icon_type="trend",
     )
 
 tab_runs, tab_missing, tab_files = st.tabs(
-    ["Lịch sử Các kỳ Thu thập", "Bản đồ Khuyết thiếu Dữ liệu", "Khám phá File & Độ phủ Ngành"]
+    ["Lịch sử Các tuần Thu thập", "Tỷ lệ Khuyết thiếu Trường dữ liệu", "Nguồn File & Độ phủ 26 Ngành hàng"]
 )
 
-# ── Tab 1: Quality Summary ────────────────────────────────────────────────────
+# ── Tab 1: Quality Summary & Volume Chart (1 Chart Per Row) ───────────────────
 with tab_runs:
-    with st.container(border=True):
-        hdr_l, hdr_r = st.columns([3.5, 1])
-        with hdr_l:
-            render_card_header(
-                "Báo cáo Chất lượng Dữ liệu theo từng Kỳ quan sát",
-                "Tổng hợp số lượng bản ghi hợp lệ, cảnh báo nhẹ, bản ghi lỗi, trùng lặp và độ đầy đủ thông tin",
-            )
-        df_quality = quality_bundle["summary"]
+    df_quality = quality_bundle["summary"]
+    if df_quality.empty:
+        render_empty_state("Chưa có báo cáo chất lượng nào được ghi nhận.")
+    else:
+        df_q_plot = df_quality.sort_values("week_number").copy()
+        df_q_plot["week_label"] = df_q_plot["week_number"].apply(lambda w: f"Tuần {int(w)}")
 
-        if df_quality.empty:
-            render_empty_state("Chưa có báo cáo chất lượng nào được ghi nhận.")
-        else:
+        with st.container(border=True):
+            render_card_header(
+                title="Quy mô Bản ghi Thu thập qua từng Tuần",
+                subtitle="Số lượng dòng sản phẩm hệ thống quét và chuẩn hóa thành công ở mỗi kỳ tuần",
+                right_text="Sản lượng cào",
+                help_text=(
+                    "• Ý nghĩa: Kiểm tra tính ổn định của quy trình thu thập tự động qua từng tuần.\n"
+                    "• Cách đọc: Mỗi cột thể hiện tổng số bản ghi sản phẩm thu được của tuần đó. Nếu một tuần sụt giảm đột ngột, có thể một số ngành bị lỗi mạng khi cào.\n"
+                    "• Ứng dụng: Đảm bảo quy mô mẫu giữa các tuần tương đương nhau trước khi so sánh tăng trưởng."
+                ),
+            )
+            fig_q = ChartFactory.create_vertical_bar_chart(
+                df_q_plot,
+                x_col="week_label",
+                y_col="total_records",
+                x_label="Kỳ thu thập",
+                y_label="Tổng số bản ghi sản phẩm",
+                height=330,
+                bar_color=PRIMARY_COLOR,
+                is_currency=False,
+            )
+            st.plotly_chart(fig_q, width="stretch")
+
+        with st.container(border=True):
+            hdr_l, hdr_r = st.columns([3.5, 1])
+            with hdr_l:
+                render_card_header(
+                    title="Bảng Báo cáo Kiểm toán Chất lượng Dữ liệu theo Tuần",
+                    subtitle="Chi tiết số bản ghi đạt chuẩn, cảnh báo nhẹ (thiếu trường phụ), trùng lặp và độ đầy đủ thông tin",
+                )
             with hdr_r:
                 csv_data = df_quality.to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
@@ -101,14 +127,14 @@ with tab_runs:
                 column_config={
                     "week_number": st.column_config.NumberColumn("Tuần", format="Tuần %d"),
                     "source_file": st.column_config.TextColumn("Tên File nguồn"),
-                    "crawl_run_id": st.column_config.TextColumn("Mã phiên xử lý (Run ID)"),
+                    "crawl_run_id": st.column_config.TextColumn("Mã phiên xử lý"),
                     "total_records": st.column_config.NumberColumn("Tổng bản ghi", format="%d"),
                     "valid_records": st.column_config.NumberColumn("Đạt chuẩn", format="%d"),
                     "warning_records": st.column_config.NumberColumn("Cảnh báo nhẹ", format="%d"),
                     "invalid_records": st.column_config.NumberColumn("Không hợp lệ", format="%d"),
                     "duplicate_records": st.column_config.NumberColumn("Trùng lặp", format="%d"),
                     "completeness_rate": st.column_config.NumberColumn("Độ đầy đủ (%)", format="%.2f%%"),
-                    "anomalies_detected": st.column_config.NumberColumn("Cảnh báo dị thường", format="%d"),
+                    "anomalies_detected": st.column_config.NumberColumn("Dị thường", format="%d"),
                     "generated_at": st.column_config.TextColumn("Thời gian kiểm toán"),
                 },
             )
@@ -117,9 +143,14 @@ with tab_runs:
 with tab_missing:
     with st.container(border=True):
         render_card_header(
-            "Ma trận Tỷ lệ Giá trị Khuyết thiếu (%) theo Trường dữ liệu",
-            "Theo dõi sự cải thiện chất lượng cào n8n từ các tuần đầu tiên đến các tuần gần đây (tỷ lệ thấp = dữ liệu đầy đủ)",
-            "Missingness Matrix",
+            title="Ma trận Tỷ lệ Khuyết thiếu (%) theo từng Trường dữ liệu",
+            subtitle="Màu càng nhạt (gần 0.0%) nghĩa là trường dữ liệu đó càng đầy đủ; màu đỏ đậm chỉ ra cột hay bị trống khi thu thập",
+            right_text="Độ đầy đủ 18 trường",
+            help_text=(
+                "• Ý nghĩa: Giúp quản trị viên biết cột thông tin nào (ví dụ Thương hiệu, Giá gốc, Tuổi gian hàng) đang bị khuyết trên trang Tiki.\n"
+                "• Cách đọc: Giá trị 0.0% nghĩa là 100% sản phẩm đều có đầy đủ thông tin ở cột đó; tỷ lệ càng cao màu đỏ càng đậm.\n"
+                "• Ứng dụng: Kiểm chứng tính minh bạch — hệ thống giữ nguyên giá trị trống (NULL) chứ không tự điền số 0 làm sai lệch trung bình."
+            ),
         )
 
         matrix_df = quality_bundle["matrix"]
@@ -129,13 +160,13 @@ with tab_missing:
             styled = matrix_df.style.format("{:.1f}%").background_gradient(cmap="Reds", vmin=0, vmax=100)
             st.dataframe(styled, width="stretch")
 
-# ── Tab 3: File Discovery & Category Coverage ─────────────────────────────────
+# ── Tab 3: File Discovery & 26-Category Coverage ──────────────────────────────
 with tab_files:
     with st.container(border=True):
         render_card_header(
-            "Khám phá File Data_Tiki_TuanN",
-            "Tự động quét và nhận diện cấu trúc file từ Google Drive API hoặc thư mục cục bộ",
-            "File Discovery",
+            title="Danh sách Tệp dữ liệu Nguồn đã nhận diện (Data_Tiki_TuanN)",
+            subtitle="Tự động quét và kiểm tra trùng lặp từ thư mục cục bộ hoặc Google Drive API",
+            right_text="File Discovery",
         )
 
         file_data = cached_discovered_files()
@@ -146,9 +177,13 @@ with tab_files:
 
     with st.container(border=True):
         render_card_header(
-            "Độ phủ 26 Ngành hàng qua từng Tuần thu thập",
-            "Kiểm tra tính liên tục của từng ngành hàng giữa các kỳ để phát hiện sheet thiếu nếu có",
-            "Category Coverage",
+            title="Bảng Kiểm tra Độ phủ 26 Ngành hàng chính qua từng Tuần",
+            subtitle="Đối chiếu số lượng sản phẩm thu thập được ở mỗi ngành qua các tuần để phát hiện ngay nếu có ngành bị sót sheet",
+            right_text="26 Ngành hàng × 5 Tuần",
+            help_text=(
+                "• Ý nghĩa: Xác nhận cả 26 ngành hàng chính đều được thu thập liên tục, đầy đủ ở mọi tuần.\n"
+                "• Cách đọc: Mỗi dòng là 1 trong 26 ngành hàng chính đã chuẩn hóa; mỗi cột là số lượng sản phẩm thu được ở tuần tương ứng."
+            ),
         )
         conn = analytics_service.store.get_connection(read_only=True)
         try:

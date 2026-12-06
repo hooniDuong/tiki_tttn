@@ -152,10 +152,7 @@ class DataPipeline:
                 df_raw = local_sheets_data.get(sheet.raw_sheet_name)
 
             if df_raw is not None and not df_raw.empty:
-                # Add canonical category name parsed directly from worksheet name
-                df_raw["category"] = sheet.category_name
-
-                # Schema mapping
+                # Schema mapping first (preserves raw breadcrumb column in mapped_df['category'])
                 meta_audit = {
                     "source_file_id": file_meta.file_id,
                     "source_file_name": file_meta.file_name,
@@ -164,6 +161,9 @@ class DataPipeline:
                     "crawl_run_id": crawl_run_id,
                 }
                 mapped_df, _ = self.schema_mapper.apply_mapping(df_raw, meta_audit=meta_audit)
+                # Attach canonical worksheet category so DataCleaner maps main category to 26 canonicals
+                # while still extracting Level-2 sub_category from raw '>' breadcrumbs!
+                mapped_df["_sheet_category"] = sheet.category_name
                 all_category_dfs.append(mapped_df)
 
         if not all_category_dfs:

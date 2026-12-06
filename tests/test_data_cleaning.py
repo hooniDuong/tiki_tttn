@@ -80,3 +80,27 @@ def test_14_duplicate_detection_in_snapshot():
         df_dup, crawl_run_id="run_test", week_number=1
     )
     assert report.duplicate_records == 1
+
+
+def test_21_category_breadcrumb_hierarchy_normalization():
+    """Test 21: Strips '>' subcategories & product titles into clean main category + Level-2 sub_category."""
+    cleaner = DataCleaner()
+    df_cat = pd.DataFrame({
+        "product_name": ["Sách Cây Cam Ngọt Của Tôi", "Rau cải ngọt 500g"],
+        "product_url": ["https://tiki.vn/p1.html", "https://tiki.vn/p2.html"],
+        "category": [
+            "Nhà Sách Tiki > Sách tiếng Việt > Sách văn học > Tiểu Thuyết > Sách Cây Cam Ngọt Của Tôi",
+            "NGON > Rau củ quả > Rau ăn lá > Rau cải ngọt 500g",
+        ],
+        "current_price": [75000.0, 25000.0],
+        "sold_count": [1200.0, 340.0],
+        "shop_name": ["Tiki Trading", "Tiki NGON"],
+        "collected_at": ["2026-10-10 10:00:00", "2026-10-10 10:00:00"],
+    })
+    cleaned = cleaner.clean_dataframe(df_cat)
+    assert cleaned["category"].tolist() == ["Nhà Sách Tiki", "Thực Phẩm Tươi Sống Giao Nhanh"]
+    assert cleaned["sub_category"].tolist() == ["Sách tiếng Việt", "Rau củ quả"]
+    assert cleaned["cat_level_3"].tolist() == ["Sách văn học", "Rau ăn lá"]
+    assert cleaned["cat_level_4"].iloc[0] == "Tiểu Thuyết"
+    assert pd.isna(cleaned["cat_level_4"].iloc[1])
+    assert cleaned["category_path"].iloc[0] == "Nhà Sách Tiki > Sách tiếng Việt > Sách văn học > Tiểu Thuyết"

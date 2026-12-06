@@ -128,21 +128,24 @@ class ChartFactory:
             go.Scatter(
                 x=df[x_col],
                 y=df[y_col],
+                customdata=labels,
                 mode="lines+markers+text",
                 text=labels,
                 textposition="top center",
-                textfont={"size": 11, "color": NEUTRAL_DARK},
+                textfont={"size": 11.5, "color": NEUTRAL_DARK, "weight": "bold"},
                 line={"color": color, "width": 3, "shape": "spline", "smoothing": 0.6},
                 fill="tozeroy",
                 fillcolor=f"rgba({r},{g},{b},0.08)",
-                marker={"size": 8, "color": color, "line": {"width": 2, "color": "#FFFFFF"}},
+                marker={"size": 9, "color": color, "line": {"width": 2, "color": "#FFFFFF"}},
                 name=y_label or y_col,
                 cliponaxis=False,
+                hovertemplate="<b>%{x}</b><br>Giá trị: %{customdata}<extra></extra>",
             )
         )
         fig = apply_enterprise_layout(
             fig, title=title, height=height, x_title=x_label, y_title=y_label, show_legend=False
         )
+        fig.update_layout(margin={"l": 20, "r": 28, "t": 36 if title else 26, "b": 34})
         fig.update_xaxes(showgrid=False)
         return fig
 
@@ -167,6 +170,7 @@ class ChartFactory:
             go.Bar(
                 x=sorted_df[x_col],
                 y=sorted_df[y_col],
+                customdata=text_vals,
                 orientation="h",
                 marker={"color": bar_color, "cornerradius": 5},
                 text=text_vals,
@@ -174,7 +178,7 @@ class ChartFactory:
                 insidetextanchor="middle",
                 textfont={"size": 11.5, "weight": "bold"},
                 cliponaxis=False,
-                hovertemplate="<b>%{y}</b><br>Giá trị: %{x:,.0f}<extra></extra>",
+                hovertemplate="<b>%{y}</b><br>Quy mô: %{customdata} (%{x:,.0f})<extra></extra>",
             )
         )
         fig = apply_enterprise_layout(
@@ -202,12 +206,13 @@ class ChartFactory:
             go.Bar(
                 x=df[x_col],
                 y=df[y_col],
+                customdata=text_vals,
                 marker={"color": bar_color, "cornerradius": 6},
                 text=text_vals,
                 textposition="auto",
                 textfont={"size": 11.5, "weight": "bold"},
                 cliponaxis=False,
-                hovertemplate="<b>%{x}</b><br>Giá trị: %{y:,.0f}<extra></extra>",
+                hovertemplate="<b>%{x}</b><br>Quy mô: %{customdata} (%{y:,.0f})<extra></extra>",
             )
         )
         fig = apply_enterprise_layout(
@@ -222,31 +227,36 @@ class ChartFactory:
         names_col: str,
         values_col: str,
         title: str = "",
-        height: int = 340,
+        height: int = 360,
         colors: Optional[List[str]] = None,
+        is_currency: bool = False,
     ) -> go.Figure:
-        """Creates a commercial BI Donut chart with clean callout labels."""
+        """Creates a commercial BI Donut chart optimized for full-width cards with right-side legend."""
         plot_df = df[df[values_col] > 0].copy()
         if len(plot_df) > 9:
             top8 = plot_df.nlargest(8, values_col)
             rest_val = plot_df.drop(top8.index)[values_col].sum()
             if rest_val > 0:
-                other_row = pd.DataFrame({names_col: ["Khác"], values_col: [rest_val]})
+                other_row = pd.DataFrame({names_col: ["Nhóm còn lại"], values_col: [rest_val]})
                 plot_df = pd.concat([top8, other_row], ignore_index=True)
 
+        compact_vals = [format_vn_compact(v, is_currency=is_currency) for v in plot_df[values_col]]
         fig = go.Figure(
             data=[
                 go.Pie(
                     labels=plot_df[names_col],
                     values=plot_df[values_col],
-                    hole=0.58,
+                    customdata=compact_vals,
+                    domain={"x": [0.0, 0.58]},
+                    hole=0.56,
                     marker={"colors": colors or PALETTE, "line": {"color": "#FFFFFF", "width": 2}},
-                    textinfo="label+percent",
-                    textposition="outside",
-                    textfont={"size": 11.5, "color": "#344054"},
+                    textinfo="percent",
+                    textposition="inside",
+                    insidetextorientation="horizontal",
+                    textfont={"size": 12, "color": "#FFFFFF", "weight": "bold"},
                     pull=[0.02 if i == 0 else 0 for i in range(len(plot_df))],
                     sort=False,
-                    hovertemplate="<b>%{label}</b><br>Giá trị: %{value:,.0f} (%{percent})<extra></extra>",
+                    hovertemplate="<b>%{label}</b><br>Quy mô: %{customdata} (%{percent})<extra></extra>",
                 )
             ]
         )
@@ -259,8 +269,17 @@ class ChartFactory:
                 "font": {"size": 13, "color": TEXT_MUTED, "family": FONT_STACK},
             },
             height=height,
-            margin={"l": 30, "r": 30, "t": 34 if has_title else 18, "b": 24},
-            showlegend=False,
+            margin={"l": 16, "r": 24, "t": 34 if has_title else 14, "b": 18},
+            showlegend=True,
+            legend={
+                "orientation": "v",
+                "x": 0.62,
+                "y": 0.5,
+                "xanchor": "left",
+                "yanchor": "middle",
+                "font": {"size": 12.5, "color": "#344054"},
+                "itemwidth": 30,
+            },
             paper_bgcolor=BG_COLOR,
             font={"family": FONT_STACK},
             hoverlabel={"bgcolor": "#101828", "font": {"size": 12, "color": "#FFFFFF"}},
@@ -385,3 +404,51 @@ class ChartFactory:
         fig.update_yaxes(automargin=True, showgrid=False)
         fig.update_xaxes(showgrid=False)
         return fig
+
+    @staticmethod
+    def create_bcg_matrix_chart(
+        df: pd.DataFrame,
+        x_col: str = "estimated_revenue",
+        y_col: str = "revenue_growth_pct",
+        size_col: str = "shop_count",
+        color_col: str = "bcg_quadrant",
+        label_col: str = "category",
+        height: int = 490,
+    ) -> go.Figure:
+        """Improvement #3: Creates a 4-Quadrant BCG Opportunity Matrix (Market Scale vs WoW Growth %)."""
+        plot_df = df.copy()
+        plot_df[y_col] = plot_df[y_col].fillna(0.0)
+        med_x = float(plot_df[x_col].median()) if not plot_df.empty else 0.0
+        med_y = float(plot_df[y_col].median()) if not plot_df.empty else 0.0
+
+        color_map = {
+            "Ngôi sao (Quy mô lớn & Tăng nhanh)": "#12B76A",
+            "Bò sữa (Quy mô lớn & Ổn định)": "#0B74E5",
+            "Ngách Tiềm năng (Quy mô nhỏ & Tăng nhanh)": "#F26522",
+            "Cần Tái cơ cấu (Quy mô nhỏ & Chậm)": "#98A2B3",
+        }
+        fig = px.scatter(
+            plot_df,
+            x=x_col,
+            y=y_col,
+            size=size_col,
+            color=color_col,
+            text=label_col,
+            hover_name=label_col,
+            color_discrete_map=color_map,
+            size_max=38,
+        )
+        fig.update_traces(
+            textposition="top center",
+            textfont={"size": 11, "color": "#101828"},
+            marker={"opacity": 0.85, "line": {"width": 1.5, "color": "#FFFFFF"}},
+        )
+        fig.add_vline(x=med_x, line_dash="dash", line_color="#98A2B3", annotation_text="Trung vị Doanh số", annotation_position="top right")
+        fig.add_hline(y=med_y, line_dash="dash", line_color="#98A2B3", annotation_text="Trung vị Tăng trưởng", annotation_position="bottom right")
+        return apply_enterprise_layout(
+            fig,
+            height=height,
+            x_title="Quy mô Doanh số ước tính (VNĐ)",
+            y_title="Tốc độ tăng trưởng Doanh số so với kỳ trước (%)",
+            show_legend=True,
+        )

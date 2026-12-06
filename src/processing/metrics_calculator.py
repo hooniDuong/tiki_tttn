@@ -43,6 +43,12 @@ class MetricsCalculator:
             product_key = row["product_key"]
             name = row.get("product_name_curr") or row.get("product_name_prev")
             category = row.get("category_curr") or row.get("category_prev")
+            sub_category = row.get("sub_category_curr") or row.get("sub_category_prev")
+            cat_l3 = row.get("cat_level_3_curr") or row.get("cat_level_3_prev")
+            cat_l4 = row.get("cat_level_4_curr") or row.get("cat_level_4_prev")
+            cat_l5 = row.get("cat_level_5_curr") or row.get("cat_level_5_prev")
+            cat_path = row.get("category_path_curr") or row.get("category_path_prev") or category
+            is_approx_curr = bool(row.get("is_sold_count_approx_curr", False))
             brand = row.get("brand_curr") or row.get("brand_prev")
             shop_name = row.get("shop_name_curr") or row.get("shop_name_prev")
             seller_key = row.get("seller_key_curr") or row.get("seller_key_prev")
@@ -105,11 +111,27 @@ class MetricsCalculator:
             # 5. Composite anomaly flag
             has_anomaly = is_negative_sales_anomaly or is_price_jump_anomaly
 
+            # Adjustment for 1k+/5k+ approximate sold counts (Improvement #1)
+            adjusted_sales_delta = sales_delta
+            if (
+                is_approx_curr
+                and sales_delta == 0
+                and review_delta is not None
+                and review_delta > 0
+            ):
+                # Conservative empirical Tiki conversion: ~12 units sold per 1 written review
+                adjusted_sales_delta = float(round(review_delta * 12.0))
+
             records.append(
                 {
                     "product_key": product_key,
                     "product_name": name,
                     "category": category,
+                    "sub_category": sub_category,
+                    "cat_level_3": cat_l3,
+                    "cat_level_4": cat_l4,
+                    "cat_level_5": cat_l5,
+                    "category_path": cat_path,
                     "brand": brand,
                     "shop_name": shop_name,
                     "seller_key": seller_key,
@@ -138,6 +160,8 @@ class MetricsCalculator:
                     "is_negative_sales_anomaly": is_negative_sales_anomaly,
                     "is_price_jump_anomaly": is_price_jump_anomaly,
                     "has_anomaly": has_anomaly,
+                    "is_sold_approx_curr": is_approx_curr,
+                    "adjusted_sales_delta": adjusted_sales_delta,
                 }
             )
 

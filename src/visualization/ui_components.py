@@ -118,9 +118,79 @@ def inject_custom_css() -> None:
             background-color: #FFFFFF !important;
             border: 1px solid #EAECF0 !important;
             border-radius: 12px !important;
-            padding: 18px 20px !important;
+            padding: 20px 22px !important;
             box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04) !important;
-            margin-bottom: 14px !important;
+            margin-bottom: 18px !important;
+            overflow: visible !important;
+        }
+
+        /* ── Interactive Chart Hint Icon & Hover Popover ── */
+        .bi-hint-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #EFF6FF;
+            border: 1px solid #B2DDFF;
+            color: #0B74E5;
+            cursor: help;
+            vertical-align: middle;
+            margin-left: 7px;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+        .bi-hint-wrap:hover, .bi-hint-wrap:focus {
+            background: #0B74E5;
+            border-color: #0B74E5;
+            color: #FFFFFF;
+            outline: none;
+        }
+        .bi-hint-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            left: -6px;
+            width: min(430px, 78vw);
+            background: #101828;
+            color: #F9FAFB;
+            font-size: 12.5px;
+            font-weight: 400;
+            line-height: 1.6;
+            padding: 12px 14px;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(16, 24, 40, 0.28);
+            border: 1px solid #344054;
+            z-index: 99999;
+            text-align: left;
+            transition: opacity 0.16s ease, visibility 0.16s ease;
+        }
+        .bi-hint-tooltip::before {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            left: 11px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: transparent transparent #101828 transparent;
+        }
+        .bi-hint-wrap:hover .bi-hint-tooltip,
+        .bi-hint-wrap:focus .bi-hint-tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        .bi-hint-title {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #93C5FD;
+            margin-bottom: 5px;
         }
 
         /* ── Compact Form Labels inside Filter Bar ── */
@@ -328,45 +398,42 @@ def inject_custom_css() -> None:
 
 def render_sidebar_brand() -> None:
     """Renders the crisp SaaS brand wordmark at the top of the sidebar."""
-    st.sidebar.markdown(
-        """
-        <div style="display:flex;align-items:center;gap:10px;padding:6px 10px 14px 10px;border-bottom:1px solid #EAECF0;margin-bottom:6px;">
-            <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#0B74E5 0%,#0652A8 100%);display:flex;align-items:flex-end;justify-content:center;gap:2.5px;padding:6px;">
-                <span style="width:4px;height:9px;background:#93C5FD;border-radius:1px;"></span>
-                <span style="width:4px;height:14px;background:#FDBA74;border-radius:1px;"></span>
-                <span style="width:4px;height:19px;background:#FFFFFF;border-radius:1px;"></span>
-            </div>
-            <div>
-                <div style="font-size:15px;font-weight:800;color:#101828;letter-spacing:-0.2px;line-height:1.15;">Tiki Intelligence</div>
-                <div style="font-size:11px;color:#667085;font-weight:500;">E-Commerce Trend Analytics</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px 14px 10px;border-bottom:1px solid #EAECF0;margin-bottom:6px;">'
+        '<div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#0B74E5 0%,#0652A8 100%);display:flex;align-items:flex-end;justify-content:center;gap:2.5px;padding:6px;">'
+        '<span style="width:4px;height:9px;background:#93C5FD;border-radius:1px;"></span>'
+        '<span style="width:4px;height:14px;background:#FDBA74;border-radius:1px;"></span>'
+        '<span style="width:4px;height:19px;background:#FFFFFF;border-radius:1px;"></span>'
+        '</div>'
+        '<div>'
+        '<div style="font-size:15px;font-weight:800;color:#101828;letter-spacing:-0.2px;line-height:1.15;">Tiki Intelligence</div>'
+        '<div style="font-size:11px;color:#667085;font-weight:500;">E-Commerce Trend Analytics</div>'
+        '</div>'
+        '</div>'
     )
+    st.sidebar.markdown(html, unsafe_allow_html=True)
 
 
 def render_sidebar_status(analytics_service: AnalyticsService) -> None:
     """Renders connection mode badge and sync button at the bottom of the sidebar."""
-    from src.visualization.cached_queries import cached_available_weeks
+    from src.visualization.cached_queries import cached_available_categories, cached_available_weeks
 
     mode_label = "Google Sheets API" if settings.has_google_credentials else "Local Excel (.xlsx)"
     mode_dot = "#12B76A" if settings.has_google_credentials else "#F79009"
     weeks = cached_available_weeks()
-    weeks_txt = f"{len(weeks)} tuần (W1–W{max(weeks)})" if weeks else "Chưa nạp"
+    cats = cached_available_categories()
+    weeks_txt = f"{len(weeks)} tuần (W1–W{max(weeks)}) · {len(cats)} ngành" if weeks else "Chưa nạp"
 
-    st.sidebar.markdown(
-        f"""
-        <div style="background:#F8FAFC;border:1px solid #EAECF0;border-radius:8px;padding:10px 12px;margin:12px 0 8px 0;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#344054;">
-                <span style="width:7px;height:7px;border-radius:50%;background:{mode_dot};display:inline-block;"></span>
-                Nguồn: {mode_label}
-            </div>
-            <div style="font-size:11px;color:#667085;margin-top:3px;">Kho DuckDB: <b>{weeks_txt}</b></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    status_html = (
+        f'<div style="background:#F8FAFC;border:1px solid #EAECF0;border-radius:8px;padding:10px 12px;margin:12px 0 8px 0;">'
+        f'<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#344054;">'
+        f'<span style="width:7px;height:7px;border-radius:50%;background:{mode_dot};display:inline-block;"></span>'
+        f'Nguồn: {mode_label}'
+        f'</div>'
+        f'<div style="font-size:11px;color:#667085;margin-top:3px;">Kho DuckDB: <b>{weeks_txt}</b></div>'
+        f'</div>'
     )
+    st.sidebar.markdown(status_html, unsafe_allow_html=True)
 
     if st.sidebar.button("Đồng bộ dữ liệu mới", width="stretch"):
         from src.services.data_refresh import DataRefreshService
@@ -387,10 +454,12 @@ def render_sidebar_filters(
     show_top_filter_bar: bool = True,
     show_keyword: bool = False,
 ) -> Dict[str, Any]:
-    """Ensures CSS is loaded and renders the structured Metric-style Top Filter Panel."""
+    """Renders the Top Filter Panel with full cascading L1 -> L2 -> L3 -> L4 -> L5 -> Product drill-down."""
     from src.visualization.cached_queries import (
         cached_available_categories,
         cached_available_weeks,
+        cached_child_categories,
+        cached_products_in_path,
     )
 
     inject_custom_css()
@@ -399,16 +468,20 @@ def render_sidebar_filters(
     categories = cached_available_categories()
 
     default_week_label = f"Tuần {weeks[-1]}" if weeks else "Tất cả các kỳ"
-    if "flt_week_label" not in st.session_state:
-        st.session_state["flt_week_label"] = default_week_label
-    if "flt_category" not in st.session_state:
-        st.session_state["flt_category"] = "Tất cả"
-    if "flt_official_only" not in st.session_state:
-        st.session_state["flt_official_only"] = False
-    if "flt_exclude_anomalies" not in st.session_state:
-        st.session_state["flt_exclude_anomalies"] = True
-    if "flt_keyword" not in st.session_state:
-        st.session_state["flt_keyword"] = ""
+    for k_st, def_v in [
+        ("flt_week_label", default_week_label),
+        ("flt_category", "Tất cả"),
+        ("flt_cat_l2", "Tất cả"),
+        ("flt_cat_l3", "Tất cả"),
+        ("flt_cat_l4", "Tất cả"),
+        ("flt_cat_l5", "Tất cả"),
+        ("flt_prod_pin", "Tất cả"),
+        ("flt_official_only", False),
+        ("flt_exclude_anomalies", True),
+        ("flt_keyword", ""),
+    ]:
+        if k_st not in st.session_state:
+            st.session_state[k_st] = def_v
 
     week_options = ["Tất cả các kỳ"] + [f"Tuần {w}" for w in weeks]
     if st.session_state["flt_week_label"] not in week_options:
@@ -418,20 +491,26 @@ def render_sidebar_filters(
     if st.session_state["flt_category"] not in cat_options:
         st.session_state["flt_category"] = "Tất cả"
 
+    selected_week: Optional[int] = None
+    if st.session_state["flt_week_label"] != "Tất cả các kỳ":
+        selected_week = int(st.session_state["flt_week_label"].replace("Tuần ", ""))
+
+    effective_cat_path = st.session_state["flt_category"]
+    pinned_product_key: Optional[str] = None
+    pinned_product_meta: Optional[Dict[str, Any]] = None
+
     if show_top_filter_bar and weeks:
         with st.container(border=True):
-            st.markdown(
-                """
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #F2F4F7;">
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <span style="background:#EFF6FF;color:#0B74E5;font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;">Kênh: Tiki.vn</span>
-                        <span style="font-size:12px;color:#667085;">Bộ lọc phân tích thị trường đa kỳ</span>
-                    </div>
-                    <span style="font-size:11.5px;color:#98A2B3;">Tự động áp dụng trên toàn bộ biểu đồ & bảng xếp hạng</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            flt_hdr_html = (
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #F2F4F7;">'
+                '<div style="display:flex;align-items:center;gap:8px;">'
+                '<span style="background:#EFF6FF;color:#0B74E5;font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;">Kênh: Tiki.vn</span>'
+                '<span style="font-size:12px;color:#667085;">Bộ lọc phân cấp đa tầng: Ngành chính (26) → Ngành con → Nhánh → Ngách → Sản phẩm</span>'
+                '</div>'
+                '<span style="font-size:11.5px;color:#98A2B3;">Tự động áp dụng trên toàn bộ biểu đồ &amp; bảng xếp hạng</span>'
+                '</div>'
             )
+            st.markdown(flt_hdr_html, unsafe_allow_html=True)
 
             if show_keyword:
                 c1, c2, c3, c4 = st.columns([1.2, 1.5, 1.6, 1.5])
@@ -451,14 +530,22 @@ def render_sidebar_filters(
                     ),
                 )
                 st.session_state["flt_week_label"] = chosen_w
+                selected_week = None if chosen_w == "Tất cả các kỳ" else int(chosen_w.replace("Tuần ", ""))
 
             with c2:
+                prev_l1 = st.session_state["flt_category"]
                 chosen_cat = st.selectbox(
-                    "Danh mục ngành hàng",
+                    "Cấp 1: Ngành hàng chính (26 ngành)",
                     cat_options,
                     index=cat_options.index(st.session_state["flt_category"]),
-                    format_func=lambda c: f"Tất cả ngành hàng ({len(categories)} ngành)" if c == "Tất cả" else c,
+                    format_func=lambda c: f"Tất cả ngành hàng chính ({len(categories)} ngành)" if c == "Tất cả" else c,
                 )
+                if chosen_cat != prev_l1:
+                    st.session_state["flt_cat_l2"] = "Tất cả"
+                    st.session_state["flt_cat_l3"] = "Tất cả"
+                    st.session_state["flt_cat_l4"] = "Tất cả"
+                    st.session_state["flt_cat_l5"] = "Tất cả"
+                    st.session_state["flt_prod_pin"] = "Tất cả"
                 st.session_state["flt_category"] = chosen_cat
 
             if c3 is not None:
@@ -472,7 +559,7 @@ def render_sidebar_filters(
 
             with c4:
                 st.markdown(
-                    "<div style='font-size:12px;font-weight:600;color:#344054;margin-bottom:6px;'>Chuẩn hóa & Kiểm soát dữ liệu</div>",
+                    "<div style='font-size:12px;font-weight:600;color:#344054;margin-bottom:6px;'>Chuẩn hóa &amp; Kiểm soát dữ liệu</div>",
                     unsafe_allow_html=True,
                 )
                 chk1, chk2 = st.columns(2)
@@ -491,17 +578,172 @@ def render_sidebar_filters(
                     )
                     st.session_state["flt_official_only"] = off
 
-    selected_week: Optional[int] = None
-    if st.session_state["flt_week_label"] != "Tất cả các kỳ":
-        selected_week = int(st.session_state["flt_week_label"].replace("Tuần ", ""))
+            # ── Cascading Multi-Level Sub-Category Drill-down (L2 -> L3 -> L4 -> L5 -> Product) ──
+            if st.session_state["flt_category"] != "Tất cả":
+                effective_cat_path = st.session_state["flt_category"]
+                l2_opts = cached_child_categories(effective_cat_path, 2)
+
+                if l2_opts:
+                    st.markdown(
+                        '<div style="border-top:1px dashed #EAECF0;margin:8px 0 8px 0;padding-top:8px;font-size:11.5px;font-weight:600;color:#0B74E5;">Lọc sâu phân cấp Ngành hàng con → Nhánh con → Ngách → Sản phẩm cụ thể:</div>',
+                        unsafe_allow_html=True,
+                    )
+                    dc1, dc2, dc3, dc4 = st.columns(4)
+
+                    with dc1:
+                        l2_all = ["Tất cả"] + l2_opts
+                        if st.session_state["flt_cat_l2"] not in l2_all:
+                            st.session_state["flt_cat_l2"] = "Tất cả"
+                        prev_l2 = st.session_state["flt_cat_l2"]
+                        sel_l2 = st.selectbox(
+                            f"Cấp 2: Ngành con ({len(l2_opts)})",
+                            l2_all,
+                            index=l2_all.index(st.session_state["flt_cat_l2"]),
+                            format_func=lambda v: f"Tất cả ngành con ({len(l2_opts)})" if v == "Tất cả" else v,
+                        )
+                        if sel_l2 != prev_l2:
+                            st.session_state["flt_cat_l3"] = "Tất cả"
+                            st.session_state["flt_cat_l4"] = "Tất cả"
+                            st.session_state["flt_cat_l5"] = "Tất cả"
+                            st.session_state["flt_prod_pin"] = "Tất cả"
+                        st.session_state["flt_cat_l2"] = sel_l2
+
+                    if st.session_state["flt_cat_l2"] != "Tất cả":
+                        effective_cat_path = f"{effective_cat_path} > {st.session_state['flt_cat_l2']}"
+                        l3_opts = cached_child_categories(effective_cat_path, 3)
+                    else:
+                        l3_opts = []
+
+                    with dc2:
+                        l3_all = ["Tất cả"] + l3_opts
+                        if st.session_state["flt_cat_l3"] not in l3_all:
+                            st.session_state["flt_cat_l3"] = "Tất cả"
+                        prev_l3 = st.session_state["flt_cat_l3"]
+                        sel_l3 = st.selectbox(
+                            f"Cấp 3: Nhánh con ({len(l3_opts)})",
+                            l3_all,
+                            index=l3_all.index(st.session_state["flt_cat_l3"]),
+                            disabled=(len(l3_opts) == 0),
+                            format_func=lambda v: ("Chọn Cấp 2 trước" if not l3_opts else f"Tất cả nhánh ({len(l3_opts)})") if v == "Tất cả" else v,
+                        )
+                        if sel_l3 != prev_l3:
+                            st.session_state["flt_cat_l4"] = "Tất cả"
+                            st.session_state["flt_cat_l5"] = "Tất cả"
+                            st.session_state["flt_prod_pin"] = "Tất cả"
+                        st.session_state["flt_cat_l3"] = sel_l3
+
+                    if st.session_state["flt_cat_l3"] != "Tất cả":
+                        effective_cat_path = f"{effective_cat_path} > {st.session_state['flt_cat_l3']}"
+                        l4_opts = cached_child_categories(effective_cat_path, 4)
+                    else:
+                        l4_opts = []
+
+                    with dc3:
+                        l4_all = ["Tất cả"] + l4_opts
+                        if st.session_state["flt_cat_l4"] not in l4_all:
+                            st.session_state["flt_cat_l4"] = "Tất cả"
+                        prev_l4 = st.session_state["flt_cat_l4"]
+                        sel_l4 = st.selectbox(
+                            f"Cấp 4: Ngách chi tiết ({len(l4_opts)})",
+                            l4_all,
+                            index=l4_all.index(st.session_state["flt_cat_l4"]),
+                            disabled=(len(l4_opts) == 0),
+                            format_func=lambda v: ("Chọn Cấp 3 trước" if not l4_opts else f"Tất cả ngách ({len(l4_opts)})") if v == "Tất cả" else v,
+                        )
+                        if sel_l4 != prev_l4:
+                            st.session_state["flt_cat_l5"] = "Tất cả"
+                            st.session_state["flt_prod_pin"] = "Tất cả"
+                        st.session_state["flt_cat_l4"] = sel_l4
+
+                    if st.session_state["flt_cat_l4"] != "Tất cả":
+                        effective_cat_path = f"{effective_cat_path} > {st.session_state['flt_cat_l4']}"
+                        l5_opts = cached_child_categories(effective_cat_path, 5)
+                    else:
+                        l5_opts = []
+
+                    with dc4:
+                        if l5_opts:
+                            l5_all = ["Tất cả"] + l5_opts
+                            if st.session_state["flt_cat_l5"] not in l5_all:
+                                st.session_state["flt_cat_l5"] = "Tất cả"
+                            sel_l5 = st.selectbox(
+                                f"Cấp 5+: Ngách sâu ({len(l5_opts)})",
+                                l5_all,
+                                index=l5_all.index(st.session_state["flt_cat_l5"]),
+                                format_func=lambda v: f"Tất cả ngách sâu ({len(l5_opts)})" if v == "Tất cả" else v,
+                            )
+                            st.session_state["flt_cat_l5"] = sel_l5
+                            if sel_l5 != "Tất cả":
+                                effective_cat_path = f"{effective_cat_path} > {sel_l5}"
+
+                        # Final leaf drill-down: directly pick an individual Product inside the current path!
+                        prods_in_leaf = cached_products_in_path(effective_cat_path, selected_week, limit=60)
+                        prod_map = {
+                            f"{str(p['product_name'])[:54]} ({format_vn_compact(p['sold_count'])} đã bán)": p
+                            for p in prods_in_leaf
+                        }
+                        prod_labels = ["Tất cả"] + list(prod_map.keys())
+                        if st.session_state["flt_prod_pin"] not in prod_labels:
+                            st.session_state["flt_prod_pin"] = "Tất cả"
+                        sel_prod_lbl = st.selectbox(
+                            f"Tới tận Sản phẩm ({len(prods_in_leaf)} SP tiêu biểu)",
+                            prod_labels,
+                            index=prod_labels.index(st.session_state["flt_prod_pin"]),
+                            format_func=lambda v: f"Tất cả sản phẩm trong nhánh" if v == "Tất cả" else v,
+                        )
+                        st.session_state["flt_prod_pin"] = sel_prod_lbl
+                        if sel_prod_lbl != "Tất cả" and sel_prod_lbl in prod_map:
+                            pinned_product_meta = prod_map[sel_prod_lbl]
+                            pinned_product_key = str(pinned_product_meta["product_key"])
+
+                    # Live Breadcrumb Trail Bar
+                    crumb_trail = "  ›  ".join(escape(seg.strip()) for seg in effective_cat_path.split(">"))
+                    pin_txt = f"  ›  <b style='color:#D92D20;'>SP: {escape(str(pinned_product_meta['product_name'])[:65])}</b>" if pinned_product_meta else ""
+                    st.markdown(
+                        f'<div style="background:#F8FAFC;border:1px solid #EAECF0;border-radius:6px;padding:6px 11px;margin-top:6px;font-size:12px;color:#344054;">'
+                        f'<b>Đường dẫn phân cấp đang lọc:</b> <span style="color:#0B74E5;font-weight:600;">{crumb_trail}</span>{pin_txt}'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+    else:
+        # Reconstruct effective_cat_path from session_state even if filter bar hidden
+        if st.session_state["flt_category"] != "Tất cả":
+            parts_ss = [st.session_state["flt_category"]]
+            for lk in ["flt_cat_l2", "flt_cat_l3", "flt_cat_l4", "flt_cat_l5"]:
+                if st.session_state.get(lk) and st.session_state[lk] != "Tất cả":
+                    parts_ss.append(st.session_state[lk])
+                else:
+                    break
+            effective_cat_path = " > ".join(parts_ss)
 
     return {
         "selected_week": selected_week,
-        "selected_category": st.session_state["flt_category"],
+        "selected_category": effective_cat_path,
+        "selected_main_category": st.session_state["flt_category"],
+        "selected_product_key": pinned_product_key,
         "official_only": st.session_state["flt_official_only"],
         "exclude_anomalies": st.session_state["flt_exclude_anomalies"],
         "search_keyword": st.session_state["flt_keyword"],
     }
+
+
+def render_executive_insights(insights: List[str], title: str = "Tóm tắt Nhận định Quản trị Tự động") -> None:
+    """Improvement #6: Renders plain-language, data-driven executive bullet takeaways at the top of a report."""
+    clean_items = [i for i in insights if i and i.strip()]
+    if not clean_items:
+        return
+    bullets_html = "".join(
+        f'<li style="margin-bottom:4px;line-height:1.55;">{item}</li>' for item in clean_items
+    )
+    html = (
+        f'<div style="background:linear-gradient(90deg,#EFF6FF 0%,#F8FAFC 100%);border:1px solid #B2DDFF;'
+        f'border-left:4px solid #0B74E5;border-radius:10px;padding:13px 18px;margin-bottom:16px;">'
+        f'<div style="font-size:12.5px;font-weight:800;color:#0B74E5;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px;">'
+        f'{escape(title)}</div>'
+        f'<ul style="margin:0;padding-left:18px;font-size:13px;color:#101828;">{bullets_html}</ul>'
+        f'</div>'
+    )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_page_header(
@@ -510,78 +752,110 @@ def render_page_header(
     badge: Optional[str] = None,
     period_note: Optional[str] = None,
 ) -> None:
-    """Renders a clean commercial BI page title header."""
-    badge_html = ""
-    if badge:
-        badge_html = (
-            f'<span style="background:#EFF6FF;color:#0B74E5;font-size:11px;font-weight:700;'
-            f'padding:3px 9px;border-radius:6px;margin-left:10px;vertical-align:middle;'
-            f'letter-spacing:0.3px;">{escape(badge)}</span>'
-        )
-    period_html = ""
-    if period_note:
-        period_html = (
-            f'<div style="font-size:12px;font-weight:600;color:#F26522;margin-top:4px;">'
-            f'{escape(period_note)}</div>'
-        )
-
-    st.markdown(
-        f"""
-        <div style="margin-bottom:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;">
-                <div>
-                    <h1 style="font-size:21px;font-weight:800;color:#101828;margin:0;display:inline-block;letter-spacing:-0.2px;">
-                        {escape(title)}
-                    </h1>
-                    {badge_html}
-                    {period_html}
-                    {f'<p style="font-size:12.5px;color:#667085;margin:4px 0 0 0;">{escape(subtitle)}</p>' if subtitle else ''}
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    """Renders a clean commercial BI page title header with zero CommonMark indentation bugs."""
+    badge_html = (
+        f'<span style="background:#EFF6FF;color:#0B74E5;font-size:11px;font-weight:700;'
+        f'padding:3px 9px;border-radius:6px;margin-left:10px;vertical-align:middle;'
+        f'letter-spacing:0.3px;">{escape(badge)}</span>'
+        if badge
+        else ""
     )
+    period_html = (
+        f'<div style="font-size:12px;font-weight:600;color:#F26522;margin-top:4px;">{escape(period_note)}</div>'
+        if period_note
+        else ""
+    )
+    sub_html = (
+        f'<p style="font-size:13px;color:#475467;margin:5px 0 0 0;line-height:1.5;">{escape(subtitle)}</p>'
+        if subtitle
+        else ""
+    )
+    html = (
+        f'<div style="margin-bottom:14px;">'
+        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;">'
+        f'<div>'
+        f'<h1 style="font-size:21px;font-weight:800;color:#101828;margin:0;display:inline-block;letter-spacing:-0.2px;">{escape(title)}</h1>'
+        f'{badge_html}'
+        f'{period_html}'
+        f'{sub_html}'
+        f'</div>'
+        f'</div>'
+        f'</div>'
+    )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_section_header(title: str, subtitle: str = "") -> None:
     """Renders a Metric-style section heading with a 4px coral-orange vertical accent bar."""
-    st.markdown(
-        f"""
-        <div style="display:flex;align-items:center;gap:10px;margin:18px 0 10px 0;">
-            <span style="width:4px;height:18px;background:#F26522;border-radius:2px;display:inline-block;"></span>
-            <div>
-                <span style="font-size:16px;font-weight:700;color:#101828;">{escape(title)}</span>
-                {f'<span style="font-size:12px;color:#667085;margin-left:10px;">{escape(subtitle)}</span>' if subtitle else ''}
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    sub_html = (
+        f'<span style="font-size:12.5px;color:#667085;margin-left:10px;">{escape(subtitle)}</span>'
+        if subtitle
+        else ""
     )
+    html = (
+        f'<div style="display:flex;align-items:center;gap:10px;margin:20px 0 10px 0;">'
+        f'<span style="width:4px;height:18px;background:#F26522;border-radius:2px;display:inline-block;"></span>'
+        f'<div><span style="font-size:16px;font-weight:700;color:#101828;">{escape(title)}</span>{sub_html}</div>'
+        f'</div>'
+    )
+    st.markdown(html, unsafe_allow_html=True)
 
 
-def render_card_header(title: str, subtitle: str = "", right_text: str = "") -> None:
-    """Renders an internal chart/table card header inside st.container(border=True)."""
+_HINT_ICON_SVG = (
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+    '<circle cx="12" cy="12" r="10"/>'
+    '<path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>'
+    '<line x1="12" y1="17" x2="12.01" y2="17"/>'
+    '</svg>'
+)
+
+
+def render_card_header(
+    title: str,
+    subtitle: str = "",
+    right_text: str = "",
+    help_text: str = "",
+) -> None:
+    """Renders a chart/table card header with an interactive hover hint icon explaining the visual."""
     right_html = (
-        f'<span style="font-size:11.5px;font-weight:600;color:#0B74E5;background:#EFF6FF;padding:3px 9px;border-radius:6px;">{escape(right_text)}</span>'
+        f'<span style="font-size:11.5px;font-weight:600;color:#0B74E5;background:#EFF6FF;padding:3px 9px;border-radius:6px;white-space:nowrap;">{escape(right_text)}</span>'
         if right_text
         else ""
     )
-    st.markdown(
-        f"""
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
-            <div style="display:flex;align-items:flex-start;gap:8px;">
-                <span style="width:4px;height:16px;background:#FBD5C0;border-left:3px solid #F26522;border-radius:2px;margin-top:2px;display:inline-block;"></span>
-                <div>
-                    <div style="font-size:14.5px;font-weight:700;color:#101828;line-height:1.25;">{escape(title)}</div>
-                    {f'<div style="font-size:11.5px;color:#667085;margin-top:2px;">{escape(subtitle)}</div>' if subtitle else ''}
-                </div>
-            </div>
-            {right_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
+    hint_html = ""
+    if help_text:
+        formatted_lines = "<br/>".join(escape(line.strip()) for line in help_text.strip().split("\n") if line.strip())
+        plain_title_attr = escape(help_text.strip().replace("\n", " "))
+        hint_html = (
+            f'<span class="bi-hint-wrap" tabindex="0" aria-label="{plain_title_attr}">'
+            f'{_HINT_ICON_SVG}'
+            f'<span class="bi-hint-tooltip">'
+            f'<span class="bi-hint-title">Ý nghĩa &amp; Cách đọc sơ đồ</span>'
+            f'{formatted_lines}'
+            f'</span>'
+            f'</span>'
+        )
+    sub_html = (
+        f'<div style="font-size:12.5px;color:#475467;margin-top:3px;line-height:1.45;">{escape(subtitle)}</div>'
+        if subtitle
+        else ""
     )
+    html = (
+        f'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;">'
+        f'<div style="display:flex;align-items:flex-start;gap:9px;">'
+        f'<span style="width:4px;height:18px;background:#FBD5C0;border-left:3px solid #F26522;border-radius:2px;margin-top:2px;display:inline-block;flex-shrink:0;"></span>'
+        f'<div>'
+        f'<div style="display:flex;align-items:center;flex-wrap:wrap;font-size:15.5px;font-weight:700;color:#101828;line-height:1.3;">'
+        f'<span>{escape(title)}</span>{hint_html}'
+        f'</div>'
+        f'{sub_html}'
+        f'</div>'
+        f'</div>'
+        f'{right_html}'
+        f'</div>'
+    )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_concentration_footer(label: str, top_share_pct: float) -> None:
@@ -590,29 +864,25 @@ def render_concentration_footer(label: str, top_share_pct: float) -> None:
     rest_s = round(100.0 - top_s, 2)
     top_txt = f"{top_s:.2f}%".replace(".", ",")
     rest_txt = f"{rest_s:.2f}%".replace(".", ",")
-    st.markdown(
-        f"""
-        <div style="font-size:12px;color:#475467;padding-top:6px;border-top:1px solid #F2F4F7;margin-top:4px;">
-            Tỷ trọng {escape(label)}: <b style="color:#F26522;">{top_txt}</b>, phần còn lại: <b>{rest_txt}</b>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        f'<div style="font-size:12.5px;color:#475467;padding-top:8px;border-top:1px solid #F2F4F7;margin-top:6px;">'
+        f'Tỷ trọng {escape(label)} chiếm <b style="color:#F26522;">{top_txt}</b> tổng thị trường đang lọc, phần còn lại chiếm <b>{rest_txt}</b>.'
+        f'</div>'
     )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_empty_state(message: str = "Không có dữ liệu phù hợp với điều kiện lọc hiện tại.") -> None:
     """Renders a clean, non-emoji SVG empty state box."""
-    st.markdown(
-        f"""
-        <div style="text-align:center;padding:34px 20px;background:#F9FAFB;border:1px dashed #D0D5DD;border-radius:10px;margin:12px 0;">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.6" style="margin-bottom:8px;">
-                <rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="13" y2="13"/>
-            </svg>
-            <div style="font-size:13.5px;font-weight:500;color:#667085;">{escape(message)}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        f'<div style="text-align:center;padding:34px 20px;background:#F9FAFB;border:1px dashed #D0D5DD;border-radius:10px;margin:12px 0;">'
+        f'<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.6" style="margin-bottom:8px;">'
+        f'<rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="13" y2="13"/>'
+        f'</svg>'
+        f'<div style="font-size:13.5px;font-weight:500;color:#667085;">{escape(message)}</div>'
+        f'</div>'
     )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def _delta_badge_html(pct: Any) -> str:
@@ -904,25 +1174,23 @@ def render_brand_leaderboard(df: pd.DataFrame, key_prefix: str = "brand_tbl") ->
 
 def render_footer() -> None:
     """Renders a clean enterprise/academic footer inspired by Metric.vn."""
-    st.markdown(
-        """
-        <div style="margin-top:36px;padding:22px 24px;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;">
-            <div style="max-width:440px;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                    <span style="width:10px;height:18px;background:#F26522;border-radius:2px;display:inline-block;"></span>
-                    <span style="font-size:16px;font-weight:800;color:#101828;">Tiki Intelligence</span>
-                </div>
-                <div style="font-size:12px;color:#667085;line-height:1.5;">
-                    Hệ thống tự động thu thập, chuẩn hóa và phân tích xu hướng tiêu dùng trên nền tảng thương mại điện tử Tiki.vn.
-                    Dữ liệu được đối sánh đa kỳ (Product Matching) trên DuckDB OLAP & Parquet.
-                </div>
-            </div>
-            <div style="font-size:12px;color:#475467;line-height:1.7;">
-                <div style="font-weight:700;color:#101828;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;">Thông tin Đề tài Nghiên cứu</div>
-                <div>Thực tập Tốt nghiệp ngành Hệ thống Thông tin — Đại học Thăng Long (2026)</div>
-                <div>Sinh viên thực hiện: <b>Dương Hữu Hưng</b> (Mã SV: A48162)</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        '<div style="margin-top:36px;padding:22px 24px;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;">'
+        '<div style="max-width:460px;">'
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">'
+        '<span style="width:10px;height:18px;background:#F26522;border-radius:2px;display:inline-block;"></span>'
+        '<span style="font-size:16px;font-weight:800;color:#101828;">Tiki Intelligence</span>'
+        '</div>'
+        '<div style="font-size:12px;color:#667085;line-height:1.5;">'
+        'Hệ thống tự động thu thập, chuẩn hóa 26 ngành hàng chính &amp; ngành hàng con và phân tích xu hướng tiêu dùng trên nền tảng thương mại điện tử Tiki.vn. '
+        'Dữ liệu đối sánh đa kỳ (Product Matching) trên DuckDB OLAP &amp; Parquet.'
+        '</div>'
+        '</div>'
+        '<div style="font-size:12px;color:#475467;line-height:1.7;">'
+        '<div style="font-weight:700;color:#101828;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;">Thông tin Đề tài Nghiên cứu</div>'
+        '<div>Thực tập Tốt nghiệp ngành Hệ thống Thông tin — Đại học Thăng Long (2026)</div>'
+        '<div>Sinh viên thực hiện: <b>Dương Hữu Hưng</b> (Mã SV: A48162)</div>'
+        '</div>'
+        '</div>'
     )
+    st.markdown(html, unsafe_allow_html=True)

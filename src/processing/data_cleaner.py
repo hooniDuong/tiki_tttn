@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
+import yaml
 
+from config.settings import settings
 from src.utils.date_utils import parse_timestamp
 from src.utils.logger import get_logger
 
@@ -23,6 +26,105 @@ logger = get_logger("data_cleaner")
 CURRENCY_REMOVE_REGEX = re.compile(r"[₫đVNDvnd\s]", re.IGNORECASE)
 APPROX_SOLD_REGEX = re.compile(r"^([0-9]+(\.[0-9]+)?)\s*k\+?$", re.IGNORECASE)
 APPROX_MILLION_REGEX = re.compile(r"^([0-9]+(\.[0-9]+)?)\s*m\+?$", re.IGNORECASE)
+
+
+def _load_category_alias_map() -> Dict[str, str]:
+    """Loads lowercase NFC alias -> canonical main category name from categories.yaml."""
+    alias_map: Dict[str, str] = {}
+    cfg_path: Path = settings.config_dir / "categories.yaml"
+    if not cfg_path.exists():
+        return alias_map
+    try:
+        with open(cfg_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        for item in data.get("categories", []):
+            canonical = unicodedata.normalize("NFC", str(item.get("name", "")).strip())
+            if not canonical:
+                continue
+            alias_map[canonical.lower()] = canonical
+            for al in item.get("aliases", []):
+                al_norm = unicodedata.normalize("NFC", str(al).strip()).lower()
+                if al_norm:
+                    alias_map[al_norm] = canonical
+    except Exception as exc:
+        logger.warning("Could not load category aliases in data_cleaner: %s", exc)
+    return alias_map
+
+
+_CATEGORY_ALIAS_MAP: Dict[str, str] = _load_category_alias_map()
+
+
+def resolve_canonical_category(cat_text: Optional[str]) -> Optional[str]:
+    """Maps a category name or root breadcrumb segment to its canonical 26-category name."""
+    cleaned = clean_text(cat_text)
+    if not cleaned:
+        return None
+    return _CATEGORY_ALIAS_MAP.get(cleaned.lower(), cleaned)
+
+
+def extract_full_category_hierarchy(
+    raw_cat: Any,
+    product_name: Optional[str] = None,
+    fallback_main_cat: Optional[str] = None,
+) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[str], Optional[str], Optional[str]]:
+    """Extracts (main_category, sub_cat_l2, cat_l3, cat_l4, cat_l5, category_path) from '>' breadcrumbs.
+
+    Strips trailing product title from Tiki breadcrumbs while preserving every intermediate
+    sub-category level (con -> cháu -> chắt -> chút) for deep cascading filtering.
+    """
+    cleaned = clean_text(raw_cat)
+    canon_fallback = resolve_canonical_category(fallback_main_cat) if fallback_main_cat else None
+
+    if not cleaned:
+        return canon_fallback, None, None, None, None, canon_fallback
+
+    if ">" not in cleaned:
+        main_cat = canon_fallback or resolve_canonical_category(cleaned)
+        return main_cat, None, None, None, None, main_cat
+
+    parts = [p.strip() for p in cleaned.split(">") if p.strip()]
+    if not parts:
+        return canon_fallback, None, None, None, None, canon_fallback
+
+    pname = (clean_text(product_name) or "").lower()
+    if len(parts) >= 2 and pname:
+        last_low = parts[-1].lower()
+        if (
+            last_low == pname
+            or (len(pname) >= 12 and (last_low.startswith(pname[:12]) or pname.startswith(last_low[:12])))
+        ):
+            cat_nodes = parts[:-1]
+        elif len(parts) >= 3 and len(parts[-1]) > 48:
+            cat_nodes = parts[:-1]
+        else:
+            cat_nodes = parts
+    elif len(parts) >= 3:
+        cat_nodes = parts[:-1]
+    else:
+        cat_nodes = parts
+
+    root_raw = cat_nodes[0] if cat_nodes else parts[0]
+    main_cat = canon_fallback or resolve_canonical_category(root_raw)
+    l2 = cat_nodes[1] if len(cat_nodes) >= 2 else None
+    l3 = cat_nodes[2] if len(cat_nodes) >= 3 else None
+    l4 = cat_nodes[3] if len(cat_nodes) >= 4 else None
+    l5 = " > ".join(cat_nodes[4:]) if len(cat_nodes) >= 5 else None
+
+    path_parts = [p for p in [main_cat] + cat_nodes[1:] if p]
+    cat_path = " > ".join(path_parts) if path_parts else main_cat
+    return main_cat, l2, l3, l4, l5, cat_path
+
+
+def parse_category_hierarchy(
+    raw_cat: Any,
+    product_name: Optional[str] = None,
+    fallback_main_cat: Optional[str] = None,
+) -> Tuple[Optional[str], Optional[str]]:
+    """Backward-compatible wrapper returning (main_category, sub_category_l2)."""
+    main_cat, l2, _, _, _, _ = extract_full_category_hierarchy(
+        raw_cat, product_name=product_name, fallback_main_cat=fallback_main_cat
+    )
+    return main_cat, l2
 
 
 def clean_text(val: Any) -> Optional[str]:
@@ -142,9 +244,37 @@ class DataCleaner:
         cleaned = df.copy()
 
         # Text fields
-        for col in ["product_name", "product_url", "image_url", "brand", "category", "shop_name"]:
+        for col in ["product_name", "product_url", "image_url", "brand", "category", "sub_category", "shop_name"]:
             if col in cleaned.columns:
                 cleaned[col] = cleaned[col].apply(clean_text)
+
+        # Normalize category breadcrumbs ('Main > Sub L2 > L3 > L4 > L5 > Product')
+        if "category" in cleaned.columns:
+            sheet_fb_col = "_sheet_category" if "_sheet_category" in cleaned.columns else None
+            main_cats, sub_l2, sub_l3, sub_l4, sub_l5, cat_paths = [], [], [], [], [], []
+            pnames = cleaned["product_name"].tolist() if "product_name" in cleaned.columns else [None] * len(cleaned)
+            ex_l2 = cleaned["sub_category"].tolist() if "sub_category" in cleaned.columns else [None] * len(cleaned)
+            fb_cats = cleaned[sheet_fb_col].tolist() if sheet_fb_col else [None] * len(cleaned)
+
+            for raw_c, pname, prev_l2, fb_c in zip(cleaned["category"].tolist(), pnames, ex_l2, fb_cats):
+                m_c, l2, l3, l4, l5, c_path = extract_full_category_hierarchy(
+                    raw_c, product_name=pname, fallback_main_cat=fb_c
+                )
+                main_cats.append(m_c)
+                sub_l2.append(prev_l2 or l2)
+                sub_l3.append(l3)
+                sub_l4.append(l4)
+                sub_l5.append(l5)
+                cat_paths.append(c_path)
+
+            cleaned["category"] = main_cats
+            cleaned["sub_category"] = sub_l2
+            cleaned["cat_level_3"] = sub_l3
+            cleaned["cat_level_4"] = sub_l4
+            cleaned["cat_level_5"] = sub_l5
+            cleaned["category_path"] = cat_paths
+            if sheet_fb_col:
+                cleaned.drop(columns=[sheet_fb_col], inplace=True)
 
         # Flag approximate sold counts before converting to numeric
         if "sold_count" in cleaned.columns:

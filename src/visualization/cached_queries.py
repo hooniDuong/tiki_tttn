@@ -1,9 +1,4 @@
-"""Cached query wrappers for Streamlit UI responsiveness.
-
-Wraps read-only AnalyticsService and QualityService queries with @st.cache_data
-while keeping underlying src/analytics/* classes pure and testable.
-Cleared automatically whenever the user triggers manual data synchronization.
-"""
+"""Cached query wrappers for Streamlit UI responsiveness."""
 
 from __future__ import annotations
 
@@ -13,6 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from src.ingestion.file_discovery import FileDiscovery
+from src.services.report_exporter import ExecutiveReportExporter
 from src.visualization.ui_components import get_analytics_service
 
 
@@ -24,6 +20,22 @@ def cached_available_weeks() -> List[int]:
 @st.cache_data(ttl=600, show_spinner=False)
 def cached_available_categories() -> List[str]:
     return get_analytics_service().get_available_categories()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_child_categories(parent_path: str, level: int) -> List[str]:
+    return get_analytics_service().get_child_categories(parent_path=parent_path, level=level)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_products_in_path(
+    category_path: str,
+    week_number: Optional[int],
+    limit: int = 80,
+) -> List[Dict[str, Any]]:
+    return get_analytics_service().get_products_in_category_path(
+        category_path=category_path, week_number=week_number, limit=limit
+    )
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -124,6 +136,43 @@ def cached_category_growth_matrix(
 
 
 @st.cache_data(ttl=600, show_spinner=False)
+def cached_subcategory_summary(
+    week_number: Optional[int],
+    category: Optional[str],
+    top_n: int,
+    official_only: bool,
+    exclude_anomalies: bool,
+) -> pd.DataFrame:
+    return get_analytics_service().category.get_subcategory_summary_table(
+        week_number=week_number,
+        category=category,
+        top_n=top_n,
+        official_only=official_only,
+        exclude_anomalies=exclude_anomalies,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_hierarchy_treemap(
+    week_number: Optional[int],
+    category: Optional[str],
+    official_only: bool,
+    exclude_anomalies: bool,
+) -> pd.DataFrame:
+    return get_analytics_service().category.get_hierarchy_treemap_data(
+        week_number=week_number,
+        category=category,
+        official_only=official_only,
+        exclude_anomalies=exclude_anomalies,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_dead_stock(official_only: bool) -> pd.DataFrame:
+    return get_analytics_service().category.get_dead_stock_by_category(official_only=official_only)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_top_products(
     week_number: Optional[int],
     category: Optional[str],
@@ -132,6 +181,7 @@ def cached_top_products(
     official_only: bool,
     search_keyword: Optional[str],
     sort_by: str,
+    product_key_filter: Optional[str] = None,
 ) -> pd.DataFrame:
     return get_analytics_service().product.get_top_products_by_sales_delta(
         week_number=week_number,
@@ -141,6 +191,20 @@ def cached_top_products(
         official_only=official_only,
         search_keyword=search_keyword,
         sort_by=sort_by,
+        product_key_filter=product_key_filter,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_lifecycle_entrants_exits(
+    week_number: Optional[int],
+    category: Optional[str],
+    official_only: bool,
+) -> Dict[str, Any]:
+    return get_analytics_service().product.get_lifecycle_entrants_and_exits(
+        week_number=week_number,
+        category=category,
+        official_only=official_only,
     )
 
 
@@ -156,6 +220,19 @@ def cached_price_tiers(
         category=category,
         official_only=official_only,
         detailed_brackets=detailed_brackets,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_fake_discount_audit(
+    week_number: Optional[int],
+    category: Optional[str],
+    official_only: bool,
+) -> Dict[str, Any]:
+    return get_analytics_service().pricing.get_fake_discount_audit(
+        week_number=week_number,
+        category=category,
+        official_only=official_only,
     )
 
 
@@ -201,6 +278,33 @@ def cached_official_comparison(
     return get_analytics_service().seller.get_official_vs_non_official_comparison(
         week_number=week_number,
         category=category,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_hhi_concentration(
+    week_number: Optional[int],
+    category: Optional[str],
+) -> Dict[str, Any]:
+    return get_analytics_service().seller.get_market_concentration_hhi(
+        week_number=week_number,
+        category=category,
+    )
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_excel_pack(
+    week_number: Optional[int],
+    category: Optional[str],
+    official_only: bool,
+    exclude_anomalies: bool,
+) -> bytes:
+    return ExecutiveReportExporter.build_excel_pack(
+        service=get_analytics_service(),
+        week_number=week_number,
+        category=category,
+        official_only=official_only,
+        exclude_anomalies=exclude_anomalies,
     )
 
 

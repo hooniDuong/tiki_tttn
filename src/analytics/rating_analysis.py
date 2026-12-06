@@ -1,7 +1,6 @@
 """Rating and Review Analytics module.
 
-Analyzes product customer satisfaction metrics: ratings distribution,
-review count tiers, estimated revenue per rating group, and statistical correlations.
+Analyzes product customer satisfaction metrics with multi-level category filtering and mid-period revenue.
 """
 
 from __future__ import annotations
@@ -13,6 +12,7 @@ from scipy import stats
 
 from src.storage.duckdb_store import DuckDBStore
 from src.utils.logger import get_logger
+from src.utils.query_helpers import append_category_filter, mid_price_expr
 
 logger = get_logger("rating_analysis")
 
@@ -29,7 +29,6 @@ class RatingAnalyzer:
         category: Optional[str] = None,
         official_only: bool = False,
     ) -> pd.DataFrame:
-        """Groups products into rating brackets and summarizes sales & estimated revenue."""
         conn = self.store.get_connection(read_only=True)
         try:
             where = ["1=1"]
@@ -37,12 +36,11 @@ class RatingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
+            p_mid = mid_price_expr()
             query = f"""
                 SELECT
                     CASE
@@ -61,7 +59,7 @@ class RatingAnalyzer:
                     END as rating_bracket,
                     COUNT(*) as product_count,
                     CAST(COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE 0 END), 0) AS BIGINT) as total_sales_delta,
-                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * COALESCE(price_curr, 0) ELSE 0 END), 0) as estimated_revenue,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * ({p_mid}) ELSE 0 END), 0) as estimated_revenue,
                     ROUND(AVG(CASE WHEN daily_sales_rate > 0 AND has_anomaly = FALSE THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate,
                     ROUND(AVG(review_count_curr), 0) as avg_reviews
                 FROM product_period_metrics
@@ -79,7 +77,6 @@ class RatingAnalyzer:
         category: Optional[str] = None,
         official_only: bool = False,
     ) -> pd.DataFrame:
-        """Analyzes sales performance by cumulative review volume brackets."""
         conn = self.store.get_connection(read_only=True)
         try:
             where = ["1=1"]
@@ -87,12 +84,11 @@ class RatingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
+            p_mid = mid_price_expr()
             return conn.execute(
                 f"""
                 SELECT
@@ -112,7 +108,7 @@ class RatingAnalyzer:
                     END as review_tier,
                     COUNT(*) as product_count,
                     CAST(COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE 0 END), 0) AS BIGINT) as total_sales_delta,
-                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * COALESCE(price_curr, 0) ELSE 0 END), 0) as estimated_revenue,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * ({p_mid}) ELSE 0 END), 0) as estimated_revenue,
                     ROUND(AVG(CASE WHEN daily_sales_rate > 0 AND has_anomaly = FALSE THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate
                 FROM product_period_metrics
                 WHERE {' AND '.join(where)}
@@ -130,7 +126,6 @@ class RatingAnalyzer:
         category: Optional[str] = None,
         official_only: bool = False,
     ) -> Dict[str, Any]:
-        """Calculates statistical correlations between reviews/ratings and daily sales."""
         conn = self.store.get_connection(read_only=True)
         try:
             where = [
@@ -143,9 +138,7 @@ class RatingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
@@ -170,10 +163,10 @@ class RatingAnalyzer:
                 }
 
             r_rating, p_rating = stats.pearsonr(df["rating_score_curr"], df["daily_sales_rate"])
-            rho_rating, sp_rating = stats.spearmanr(df["rating_score_curr"], df["daily_sales_rate"])
+            rho_rating, _ = stats.spearmanr(df["rating_score_curr"], df["daily_sales_rate"])
 
-            r_review, p_review = stats.pearsonr(df["review_count_curr"], df["daily_sales_rate"])
-            rho_review, sp_review = stats.spearmanr(df["review_count_curr"], df["daily_sales_rate"])
+            r_review, _ = stats.pearsonr(df["review_count_curr"], df["daily_sales_rate"])
+            rho_review, _ = stats.spearmanr(df["review_count_curr"], df["daily_sales_rate"])
 
             return {
                 "is_sufficient": True,

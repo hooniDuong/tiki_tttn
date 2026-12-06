@@ -15,6 +15,7 @@ categories:
     name: "Điện Thoại & Máy Tính Bảng"
     aliases:
       - "Điện Thoại & Máy Tính Bảng"
+      - "Điện Thoại - Máy Tính Bảng"
       - "Điện Thoại & Máy Tính Bảng_Tuan"
   - id: "do-choi-me-be"
     name: "Đồ Chơi - Mẹ & Bé"
@@ -73,6 +74,7 @@ categories:
     name: "Điện tử - Điện lạnh"
     aliases:
       - "Điện tử - Điện lạnh"
+      - "Điện Tử - Điện Lạnh"
   - id: "giay-dep-nu"
     name: "Giày - Dép nữ"
     aliases:
@@ -90,6 +92,7 @@ categories:
     aliases:
       - "Thực Phẩm Tươi Sống Giao Nhanh"
       - "Thực Phẩm Tươi Sống Giao Nhanh_"
+      - "NGON"
   - id: "dong-ho-trang-suc"
     name: "Đồng hồ và Trang sức"
     aliases:

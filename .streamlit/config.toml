@@ -6,6 +6,7 @@ textColor = "#101828"
 font = "sans serif"
 
 [server]
+address = "127.0.0.1"
 port = 8501
 headless = true
 folderWatchBlacklist = [".venv", "data", "logs", ".pytest_cache"]

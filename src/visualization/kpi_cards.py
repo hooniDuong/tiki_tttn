@@ -112,41 +112,27 @@ def render_kpi_card(
             f'<div style="font-size:11px;color:#98A2B3;margin-top:4px;">{escape(subtext)}</div>'
         )
 
-    card_html = f"""
-    <div style="
-        background:#FFFFFF;
-        border:1px solid {border_tint};
-        border-radius:10px;
-        padding:14px 16px;
-        box-shadow:0 1px 2px rgba(16,24,40,0.04);
-        margin-bottom:8px;
-        min-height:112px;
-        display:flex;
-        flex-direction:column;
-        justify-content:space-between;
-    ">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-            <div style="display:flex;align-items:flex-start;gap:10px;">
-                <div style="
-                    width:34px;height:34px;min-width:34px;
-                    border-radius:8px;background:{bg_tint};
-                    display:flex;align-items:center;justify-content:center;
-                ">{svg_markup}</div>
-                <div>
-                    <div style="font-size:12.5px;font-weight:600;color:#344054;line-height:1.3;">{escape(title)}</div>
-                    {delta_line_html}
-                </div>
-            </div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#F9FAFB;display:flex;align-items:center;justify-content:center;">
-                {_TREND_CORNER_SVG}
-            </div>
-        </div>
-        <div style="margin-top:10px;">
-            <div style="font-size:23px;font-weight:800;color:#101828;line-height:1.15;font-variant-numeric:tabular-nums;">
-                {escape(value)}
-            </div>
-            {extra_sub_html}
-        </div>
-    </div>
-    """
+    card_html = (
+        f'<div style="background:#FFFFFF;border:1px solid {border_tint};border-radius:10px;'
+        f'padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,0.04);margin-bottom:8px;'
+        f'min-height:112px;display:flex;flex-direction:column;justify-content:space-between;">'
+        f'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
+        f'<div style="display:flex;align-items:flex-start;gap:10px;">'
+        f'<div style="width:34px;height:34px;min-width:34px;border-radius:8px;background:{bg_tint};'
+        f'display:flex;align-items:center;justify-content:center;">{svg_markup}</div>'
+        f'<div>'
+        f'<div style="font-size:12.5px;font-weight:600;color:#344054;line-height:1.3;">{escape(title)}</div>'
+        f'{delta_line_html}'
+        f'</div>'
+        f'</div>'
+        f'<div style="width:24px;height:24px;border-radius:6px;background:#F9FAFB;display:flex;align-items:center;justify-content:center;">'
+        f'{_TREND_CORNER_SVG}'
+        f'</div>'
+        f'</div>'
+        f'<div style="margin-top:10px;">'
+        f'<div style="font-size:22px;font-weight:800;color:#101828;line-height:1.15;font-variant-numeric:tabular-nums;">{escape(value)}</div>'
+        f'{extra_sub_html}'
+        f'</div>'
+        f'</div>'
+    )
     st.markdown(card_html, unsafe_allow_html=True)

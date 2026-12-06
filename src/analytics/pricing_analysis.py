@@ -1,7 +1,7 @@
 """Pricing and Promotion Analytics module.
 
-Analyzes price distributions, commercial e-commerce price tiers, promotional discount depth,
-estimated revenue per price band, and statistical relationships with sales velocity.
+Analyzes commercial e-commerce price tiers, mid-period revenue, dead-stock risk by price tier,
+promotional discount depth, statistical correlations, and Fake vs True Historical Discount Detection (#4).
 """
 
 from __future__ import annotations
@@ -13,12 +13,13 @@ from scipy import stats
 
 from src.storage.duckdb_store import DuckDBStore
 from src.utils.logger import get_logger
+from src.utils.query_helpers import append_category_filter, mid_price_expr
 
 logger = get_logger("pricing_analysis")
 
 
 class PricingAnalyzer:
-    """Analyzes pricing and promotional mechanics."""
+    """Analyzes pricing, promotional mechanics, and fake discount practices."""
 
     def __init__(self, store: Optional[DuckDBStore] = None) -> None:
         self.store = store or DuckDBStore()
@@ -30,7 +31,6 @@ class PricingAnalyzer:
         official_only: bool = False,
         detailed_brackets: bool = False,
     ) -> pd.DataFrame:
-        """Categorizes products into ordered price tiers and aggregates sales & estimated revenue."""
         conn = self.store.get_connection(read_only=True)
         try:
             if detailed_brackets:
@@ -79,18 +79,18 @@ class PricingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
+            p_mid = mid_price_expr()
             query = f"""
                 SELECT
                     {tier_case},
                     COUNT(*) as product_count,
+                    SUM(CASE WHEN COALESCE(sales_delta, 0) = 0 AND has_anomaly = FALSE THEN 1 ELSE 0 END) as zero_sales_count,
                     CAST(COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE 0 END), 0) AS BIGINT) as total_sales_delta,
-                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * price_curr ELSE 0 END), 0) as estimated_revenue,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * ({p_mid}) ELSE 0 END), 0) as estimated_revenue,
                     ROUND(AVG(CASE WHEN daily_sales_rate > 0 AND has_anomaly = FALSE THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate,
                     ROUND(AVG(discount_percent_curr), 1) as avg_discount,
                     ROUND(AVG(NULLIF(rating_score_curr, 0)), 2) as avg_rating
@@ -105,6 +105,7 @@ class PricingAnalyzer:
                 tot_r = df["estimated_revenue"].sum()
                 df["sales_share_pct"] = (df["total_sales_delta"] / tot_s * 100.0).round(1) if tot_s > 0 else 0.0
                 df["revenue_share_pct"] = (df["estimated_revenue"] / tot_r * 100.0).round(1) if tot_r > 0 else 0.0
+                df["zero_sales_ratio_pct"] = (df["zero_sales_count"] * 100.0 / df["product_count"].replace(0, pd.NA)).fillna(0.0).round(1)
                 df.drop(columns=["tier_order"], inplace=True)
             return df
         finally:
@@ -116,7 +117,6 @@ class PricingAnalyzer:
         category: Optional[str] = None,
         official_only: bool = False,
     ) -> pd.DataFrame:
-        """Breaks down sales & revenue by promotional discount depth bands."""
         conn = self.store.get_connection(read_only=True)
         try:
             where = ["price_curr > 0"]
@@ -124,12 +124,11 @@ class PricingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
+            p_mid = mid_price_expr()
             return conn.execute(
                 f"""
                 SELECT
@@ -149,7 +148,7 @@ class PricingAnalyzer:
                     END as discount_band,
                     COUNT(*) as product_count,
                     CAST(COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE 0 END), 0) AS BIGINT) as total_sales_delta,
-                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * price_curr ELSE 0 END), 0) as estimated_revenue,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * ({p_mid}) ELSE 0 END), 0) as estimated_revenue,
                     ROUND(AVG(CASE WHEN daily_sales_rate > 0 AND has_anomaly = FALSE THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate
                 FROM product_period_metrics
                 WHERE {' AND '.join(where)}
@@ -167,7 +166,6 @@ class PricingAnalyzer:
         category: Optional[str] = None,
         official_only: bool = False,
     ) -> Dict[str, Any]:
-        """Compares performance between discounted and non-discounted products."""
         conn = self.store.get_connection(read_only=True)
         try:
             where = ["price_curr > 0"]
@@ -175,19 +173,18 @@ class PricingAnalyzer:
             if week_number is not None:
                 where.append("curr_week = ?")
                 params.append(week_number)
-            if category and category != "Tất cả":
-                where.append("category = ?")
-                params.append(category)
+            append_category_filter(where, params, category)
             if official_only:
                 where.append("is_official_shop = TRUE")
 
+            p_mid = mid_price_expr()
             query = f"""
                 SELECT
                     CASE WHEN discount_percent_curr > 0 THEN 'Có giảm giá' ELSE 'Không giảm giá' END as discount_status,
                     COUNT(*) as count,
                     ROUND(AVG(price_curr), 0) as avg_price,
                     COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE 0 END), 0) as total_sales_delta,
-                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * price_curr ELSE 0 END), 0) as estimated_revenue,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta * ({p_mid}) ELSE 0 END), 0) as estimated_revenue,
                     ROUND(AVG(CASE WHEN sales_delta > 0 AND has_anomaly = FALSE THEN sales_delta ELSE NULL END), 1) as avg_sales_delta,
                     ROUND(AVG(CASE WHEN daily_sales_rate > 0 AND has_anomaly = FALSE THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate,
                     ROUND(AVG(NULLIF(rating_score_curr, 0)), 2) as avg_rating
@@ -224,6 +221,116 @@ class PricingAnalyzer:
                 "spearman_rho": spearman_rho,
                 "p_value": p_val,
                 "sample_size": sample_size,
+            }
+        finally:
+            conn.close()
+
+    def get_fake_discount_audit(
+        self,
+        week_number: Optional[int] = None,
+        category: Optional[str] = None,
+        official_only: bool = False,
+        top_n: int = 40,
+    ) -> Dict[str, Any]:
+        """Improvement #4: Audits Claimed Discount % vs Real Price Drop against Historical Average Selling Price."""
+        conn = self.store.get_connection(read_only=True)
+        try:
+            cols = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT column_name FROM information_schema.columns WHERE table_name = 'product_period_metrics'"
+                ).fetchall()
+            }
+            ref_expr = "COALESCE(hist_avg_price, price_prev)" if "hist_avg_price" in cols else "price_prev"
+
+            where = [
+                "price_curr > 0",
+                f"{ref_expr} IS NOT NULL",
+                f"{ref_expr} > 0",
+                "has_anomaly = FALSE",
+            ]
+            params: List[Any] = []
+            if week_number is not None:
+                where.append("curr_week = ?")
+                params.append(week_number)
+            append_category_filter(where, params, category)
+            if official_only:
+                where.append("is_official_shop = TRUE")
+
+            p_mid = mid_price_expr()
+            real_disc_expr = f"ROUND((({ref_expr} - price_curr) / ({ref_expr})) * 100.0, 1)"
+
+            summary_df = conn.execute(
+                f"""
+                WITH base AS (
+                    SELECT
+                        COALESCE(discount_percent_curr, 0) as claimed_disc,
+                        ({real_disc_expr}) as real_disc,
+                        sales_delta,
+                        daily_sales_rate,
+                        ({p_mid}) as p_mid_val
+                    FROM product_period_metrics
+                    WHERE {' AND '.join(where)}
+                )
+                SELECT
+                    CASE
+                        WHEN real_disc >= 5.0 THEN 'Khuyến mại thật (Giá giảm thực ≥5% so với lịch sử)'
+                        WHEN claimed_disc >= 25.0 AND real_disc < 1.0 THEN 'Nghi vấn Giảm giá ảo (Treo giảm ≥25% nhưng giá thực không hạ)'
+                        WHEN claimed_disc > 0 THEN 'Chiết khấu neo cố định (Treo giảm nhẹ, giá bán giữ nguyên)'
+                        ELSE 'Niêm yết đúng giá (Không treo giảm giá)'
+                    END as promo_authenticity,
+                    COUNT(*) as product_count,
+                    CAST(COALESCE(SUM(CASE WHEN sales_delta > 0 THEN sales_delta ELSE 0 END), 0) AS BIGINT) as total_sales_delta,
+                    COALESCE(SUM(CASE WHEN sales_delta > 0 THEN sales_delta * p_mid_val ELSE 0 END), 0) as estimated_revenue,
+                    ROUND(AVG(CASE WHEN daily_sales_rate > 0 THEN daily_sales_rate ELSE NULL END), 2) as avg_daily_rate
+                FROM base
+                GROUP BY promo_authenticity
+                ORDER BY product_count DESC
+                """,
+                params,
+            ).df()
+
+            flagged_df = conn.execute(
+                f"""
+                SELECT
+                    product_name,
+                    category,
+                    shop_name,
+                    is_official_shop,
+                    original_price_curr as claimed_original_price,
+                    ROUND({ref_expr}, 0) as hist_avg_price,
+                    price_curr as current_price,
+                    discount_percent_curr as claimed_discount_pct,
+                    ({real_disc_expr}) as real_discount_pct,
+                    sales_delta,
+                    product_url
+                FROM product_period_metrics
+                WHERE {' AND '.join(where)}
+                  AND COALESCE(discount_percent_curr, 0) >= 30
+                  AND ({real_disc_expr}) <= 0
+                ORDER BY discount_percent_curr DESC, COALESCE(sales_delta, 0) DESC
+                LIMIT ?
+                """,
+                params + [top_n],
+            ).df()
+
+            # Compute correlation of REAL discount vs daily velocity!
+            real_corr_df = conn.execute(
+                f"""
+                SELECT ({real_disc_expr}) as real_disc, daily_sales_rate
+                FROM product_period_metrics
+                WHERE {' AND '.join(where)} AND daily_sales_rate > 0
+                """,
+                params,
+            ).df()
+            real_rho = 0.0
+            if len(real_corr_df) >= 30 and real_corr_df["real_disc"].nunique() > 1:
+                real_rho = round(float(stats.spearmanr(real_corr_df["real_disc"], real_corr_df["daily_sales_rate"]).statistic), 4)
+
+            return {
+                "summary": summary_df,
+                "flagged_fake_discounts": flagged_df,
+                "real_discount_spearman_rho": real_rho,
             }
         finally:
             conn.close()

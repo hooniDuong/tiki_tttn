@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sơ Đồ Trực Quan & Hướng Dẫn Đọc Hiểu Dự Án Tiki Intelligence</title>
+  <style>
+    :root {
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #EAECF0;
+      --text: #101828;
+      --muted: #475467;
+      --sub: #667085;
+      --blue: #0B74E5;
+      --blue-bg: #EFF6FF;
+      --blue-bd: #B2DDFF;
+      --orange: #F26522;
+      --orange-bg: #FFF6ED;
+      --green: #027A48;
+      --green-bg: #ECFDF3;
+      --purple: #5925DC;
+      --purple-bg: #F4F3FF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 18px 60px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0B74E5 0%, #064E9C 100%);
+      color: #FFFFFF;
+      padding: 28px 32px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(11, 116, 229, 0.18);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 24px; font-weight: 800; }
+    .hero p { margin: 0; font-size: 14.5px; opacity: 0.94; max-width: 860px; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      margin: 30px 0 14px;
+    }
+    .section-bar {
+      width: 5px;
+      height: 22px;
+      background: var(--orange);
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    }
+
+    /* 7 Stations Stepper */
+    .station-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .st-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #F9FAFB;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .st-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .st-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(11, 116, 229, 0.25);
+    }
+    .file-pill {
+      display: inline-block;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--blue-bg);
+      color: var(--blue);
+      border: 1px solid var(--blue-bd);
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin: 3px 5px 3px 0;
+    }
+    .io-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 720px) { .io-grid { grid-template-columns: 1fr; } }
+    .io-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+    }
+    .io-box.after {
+      background: var(--green-bg);
+      border-color: #A6F4C5;
+    }
+    .io-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+      color: var(--sub);
+    }
+    .io-box.after .io-label { color: var(--green); }
+    .mono { font-family: Consolas, Monaco, monospace; font-size: 12.5px; white-space: pre-line; }
+
+    /* 6 Drawers Grid */
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 780px) { .drawer-grid { grid-template-columns: 1fr; } }
+    .drawer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .drawer-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .drawer h3 { margin: 0 0 8px; font-size: 15.5px; }
+    .drawer ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+    .drawer li { margin-bottom: 6px; }
+
+    /* Quick Lookup Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th {
+      background: #F4F5FA;
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #F2F4F7;
+      vertical-align: top;
+    }
+    tr:hover td { background: #F9FAFB; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div class="hero-badge">Bản đồ học tập trực quan · Mở xem Offline bất kỳ lúc nào</div>
+      <h1>Dự Án Tiki Intelligence Chạy Như Thế Nào Từ A → Z?</h1>
+      <p>Tài liệu này tóm lược toàn bộ hơn 40 file của hệ thống thành <b>7 Trạm xử lý nối tiếp</b> và <b>6 Ngăn kéo chức năng</b>. Bạn có thể nhấp chuột vào từng trạm dưới đây để xem dữ liệu đi vào và đi ra như thế nào.</p>
+    </div>
+
+    <!-- PHẦN 1: MÔ PHỎNG TƯƠNG TÁC 7 TRẠM -->
+    <div class="section-title"><span class="section-bar"></span> 1. Dây chuyền 7 Trạm Xử lý Dữ liệu (Bấm vào từng trạm để xem)</div>
+    <div class="card">
+      <div class="station-nav" id="nav"></div>
+      <div id="station-view"></div>
+    </div>
+
+    <!-- PHẦN 2: BẢNG TRA CỨU NHANH "VIỆC NÀO Ở ĐÂU?" -->
+    <div class="section-title"><span class="section-bar"></span> 2. Bảng Tra cứu Nhanh: Muốn tìm khâu nào thì mở File nào?</div>
+    <div class="card" style="padding:0;overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Khâu xử lý / Câu hỏi của bạn</th>
+            <th>File phụ trách chính</th>
+            <th>Giải thích ngắn gọn cách hệ thống làm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>1. Ánh xạ cột &amp; tên ngành (Mapping)</b></td>
+            <td><span class="file-pill">src/ingestion/schema_mapper.py</span><br/><span class="file-pill">config/column_mapping.yaml</span><br/><span class="file-pill">config/categories.yaml</span></td>
+            <td>Đổi các tên cột tiếng Việt trong Excel (<i>"Giá bán", "Số lượt đã bán"</i>) về đúng 18 tên cột chuẩn; đồng thời sửa tên sheet bị Excel cắt cụt 31 ký tự về đúng <b>26 ngành hàng chính</b>.</td>
+          </tr>
+          <tr>
+            <td><b>2. Làm sạch dữ liệu &amp; Tách ngành con (Cleaning)</b></td>
+            <td><span class="file-pill">src/processing/data_cleaner.py</span></td>
+            <td>Bỏ chữ <i>"₫"</i>, chuyển <i>"1k+"</i> thành <code>1000</code> (kèm bật cờ <code>is_approx</code>), giữ nguyên ô trống là <code>NULL</code> (không điền bừa số 0), và cắt dấu <code>&gt;</code> thành <b>5 tầng Ngành chính → Ngành con → Nhánh → Ngách</b> (bỏ tên SP ở cuối).</td>
+          </tr>
+          <tr>
+            <td><b>3. Kiểm định chất lượng dữ liệu (Data Validation)</b></td>
+            <td><span class="file-pill">src/processing/data_validator.py</span><br/><span class="file-pill">views/8_Data_Quality.py</span></td>
+            <td>Kiểm tra từng dòng trong 199.118 dòng để đóng dấu: <b>VALID</b> (Đủ &amp; sạch), <b>WARNING</b> (Thiếu trường phụ như thương hiệu/điểm sao hoặc trùng link), hay <b>INVALID</b> (Thiếu tên hoặc giá &le; 0).</td>
+          </tr>
+          <tr>
+            <td><b>4. Ghép sản phẩm qua các tuần &amp; Tính doanh số</b></td>
+            <td><span class="file-pill">src/processing/product_matcher.py</span><br/><span class="file-pill">src/processing/metrics_calculator.py</span></td>
+            <td>Rút mã <code>PID + SPID</code> cố định trong link URL để nhận diện cùng 1 mặt hàng giữa Tuần trước và Tuần này (138.020 cặp). Lấy hiệu số bán 2 tuần ra <b>Lượt bán mới</b>, chia số giây thực tế ra <b>Tốc độ bán/ngày</b>.</td>
+          </tr>
+          <tr>
+            <td><b>5. Kiểm định Thống kê (Pearson &amp; Spearman)</b></td>
+            <td><span class="file-pill">src/analytics/pricing_analysis.py</span><br/><span class="file-pill">src/analytics/rating_analysis.py</span></td>
+            <td>Dùng <code>scipy.stats</code> tính hệ số tương quan tuyến tính <b>Pearson r</b>, tương quan hạng <b>Spearman &rho;</b> và <b>p-value</b> (yêu cầu mẫu &ge; 30 SP) để kiểm chứng xem Giảm giá và Số lượng Review ảnh hưởng thế nào đến tốc độ bán.</td>
+          </tr>
+          <tr>
+            <td><b>6. Các Mô hình Quản trị Doanh nghiệp (BCG, HHI, Giá ảo, MAP)</b></td>
+            <td><span class="file-pill">src/analytics/category_analysis.py</span><br/><span class="file-pill">src/analytics/seller_analysis.py</span><br/><span class="file-pill">src/analytics/pricing_analysis.py</span></td>
+            <td>
+              • <b>Ma trận BCG:</b> Chia 26 ngành thành Ngôi sao / Bò sữa / Ngách tiềm năng / Tái cơ cấu.<br/>
+              • <b>Kiểm toán Giá ảo:</b> So giá tuần này với giá lịch sử các tuần trước để bắt bài nâng giá gốc.<br/>
+              • <b>Chỉ số HHI &amp; 1P/3P:</b> Đo mức độ độc quyền của Tiki Trading &amp; cảnh báo shop bán phá giá (MAP).<br/>
+              • <b>Dead-Stock &amp; Vòng đời:</b> Cảnh báo tỷ lệ hàng ế 0 đơn &amp; lọc SP mới chào sân / đứt hàng.
+            </td>
+          </tr>
+          <tr>
+            <td><b>7. Các Mô hình Học máy AI (Scikit-learn ML)</b></td>
+            <td><span class="file-pill">src/ml/clustering.py</span><br/><span class="file-pill">src/ml/trend_classifier.py</span><br/><span class="file-pill">src/ml/anomaly_detection.py</span></td>
+            <td>
+              • <b>K-Means + PCA 2D:</b> Tự động gom sản phẩm thành K nhóm chân dung trên 5 chiều dữ liệu.<br/>
+              • <b>Trend Classifier:</b> Phân loại SP đang Tăng trưởng mạnh (&ge;+20%), Ổn định hay Suy giảm.<br/>
+              • <b>Isolation Forest:</b> Dùng 100 cây cô lập AI tìm 2% sản phẩm có hành vi giá/bán dị biệt.
+            </td>
+          </tr>
+          <tr>
+            <td><b>8. Vẽ Biểu đồ, Giao diện 9 trang &amp; Xuất Excel</b></td>
+            <td><span class="file-pill">app.py</span> <span class="file-pill">views/0..8_*.py</span><br/><span class="file-pill">src/visualization/chart_factory.py</span><br/><span class="file-pill">src/services/report_exporter.py</span></td>
+            <td>Mỗi biểu đồ nằm riêng 1 hàng ngang dễ đọc, gắn biểu tượng gợi ý <b>?</b> giải thích ý nghĩa, có bộ lọc khoan sâu 5 tầng ngành con tới tận sản phẩm và nút xuất file Excel 6 Sheet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PHẦN 3: 6 NGĂN KÉO THƯ MỤC -->
+    <div class="section-title"><span class="section-bar"></span> 3. Sơ đồ 6 Ngăn Kéo Thư mục (Cách tổ chức code gọn gàng)</div>
+    <div class="drawer-grid">
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--orange-bg);color:var(--orange);">Ngăn 1 · config/</span>
+        <h3>Từ điển &amp; Cấu hình</h3>
+        <ul>
+          <li><b>column_mapping.yaml:</b> Bảng dịch tên cột Excel sang 18 cột chuẩn.</li>
+          <li><b>categories.yaml:</b> Danh mục chuẩn 26 ngành chính &amp; các tên viết tắt.</li>
+          <li><b>settings.py:</b> Quản lý đường dẫn tới kho DuckDB và thư mục dữ liệu.</li>
+        </ul>
+      </div>
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--blue-bg);color:var(--blue);">Ngăn 2 · src/ingestion/</span>
+        <h3>Cổng Thu nhận &amp; Ánh xạ</h3>
+        <ul>
+          <li><b>file_discovery.py:</b> Tìm các file <code>Data_Tiki_Tuan1..5.xlsx</code>.</li>
+          <li><b>offline_loader.py:</b> Đọc dữ liệu tốc độ cao từ Excel.</li>
+          <li><b>worksheet_parser.py &amp; schema_mapper.py:</b> Nhận diện ngành và ánh xạ cột.</li>
+        </ul>
+      </div>
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--green-bg);color:var(--green);">Ngăn 3 · src/processing/</span>
+        <h3>Xưởng Chế biến, Làm sạch &amp; Ghép tuần</h3>
+        <ul>
+          <li><b>pipeline.py:</b> Nhạc trưởng điều khiển toàn bộ quá trình đồng bộ.</li>
+          <li><b>data_cleaner.py &amp; data_validator.py:</b> Làm sạch tiền/ngành con &amp; kiểm định.</li>
+          <li><b>product_matcher.py &amp; metrics_calculator.py:</b> Ghép mã URL &amp; trừ số bán 2 tuần.</li>
+        </ul>
+      </div>
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--purple-bg);color:var(--purple);">Ngăn 4 · src/storage/ &amp; data/</span>
+        <h3>Nhà kho Phân tích Tốc độ cao</h3>
+        <ul>
+          <li><b>duckdb_store.py:</b> Lưu 9 bảng phân tích vào <code>tiki_analytics.duckdb</code>.</li>
+          <li><b>parquet_store.py:</b> Lưu các file nén <code>snapshots.parquet</code> cho từng tuần.</li>
+        </ul>
+      </div>
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--blue-bg);color:var(--blue);">Ngăn 5 · src/analytics/ &amp; src/ml/</span>
+        <h3>Bộ não Phân tích, Kiểm định &amp; AI</h3>
+        <ul>
+          <li><b>6 file trong analytics/:</b> Thị trường, Ngành (BCG), Sản phẩm, Giá (Giá ảo), Review, Gian hàng (HHI &amp; MAP).</li>
+          <li><b>3 file trong ml/:</b> K-Means + PCA, Phân loại Xu hướng, Isolation Forest.</li>
+        </ul>
+      </div>
+      <div class="drawer">
+        <span class="drawer-tag" style="background:var(--orange-bg);color:var(--orange);">Ngăn 6 · app.py, views/ &amp; visualization/</span>
+        <h3>Mặt tiền Giao diện Web 9 Trang</h3>
+        <ul>
+          <li><b>app.py &amp; views/0..8:</b> Cửa chính và 9 màn hình chuyên sâu trên trình duyệt.</li>
+          <li><b>chart_factory.py &amp; ui_components.py:</b> Vẽ biểu đồ Plotly, thẻ KPI, nút gợi ý <code>?</code> và bộ lọc 5 tầng.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = [
+      {
+        btn: "Trạm 1: Đọc File Excel",
+        title: "Trạm 1: Tự động tìm 5 file Excel tuần & đọc 26 Sheet ngành hàng",
+        files: ["src/ingestion/file_discovery.py", "src/ingestion/worksheet_parser.py", "src/ingestion/offline_loader.py"],
+        desc: "Hệ thống quét thư mục dự án để tìm đúng các file theo mẫu tên Data_Tiki_Tuan1..5.xlsx, tự loại bỏ nếu có file copy trùng tuần, sau đó đọc danh sách 26 sheet ngành hàng bên trong mỗi file.",
+        inText: "• 5 tệp Excel: Data_Tiki_Tuan1.xlsx -> Data_Tiki_Tuan5.xlsx\n• Tên sheet bị Excel giới hạn 31 ký tự cắt mất đuôi:\n  'Laptop - Máy Vi Tính - Linh kiệ'\n  'Thực Phẩm Tươi Sống Giao Nhanh_'",
+        outText: "• Xác nhận 5 kỳ tuần hợp lệ (Tuần 1 -> Tuần 5)\n• Tự động khôi phục tên đầy đủ chuẩn xác của đủ 26 ngành hàng chính thông qua từ điển config/categories.yaml"
+      },
+      {
+        btn: "Trạm 2: Ánh xạ cột",
+        title: "Trạm 2: Ánh xạ các cột tiếng Việt về đúng 18 trường chuẩn hóa",
+        files: ["src/ingestion/schema_mapper.py", "config/column_mapping.yaml"],
+        desc: "Dữ liệu thô từ Google Sheets / Excel dùng tiêu đề tiếng Việt ('Tên Sản Phẩm', 'Giá bán', 'Số lượt đã bán'). Trạm này đối chiếu file cấu hình YAML để đổi tên về đúng 18 cột chuẩn trước khi xử lý.",
+        inText: "Cột Excel thô:\n'Tên Sản Phẩm' | 'Giá bán' | 'Giá gốc' | 'Link' | 'Số lượt đã bán' | 'Shop chính hãng' | 'Danh mục' | 'Giờ cào'",
+        outText: "18 Cột chuẩn thống nhất toàn hệ thống:\nproduct_name | current_price | original_price | product_url | sold_count | is_official_shop | category | collected_at"
+      },
+      {
+        btn: "Trạm 3: Làm sạch & Tách ngành",
+        title: "Trạm 3: Làm sạch tiền VNĐ, chữ '1k+' và bóc tách cây ngành hàng 5 tầng",
+        files: ["src/processing/data_cleaner.py"],
+        desc: "Biến chuỗi tiền tệ có dấu chấm và chữ '₫' thành số thực; chuyển chữ '1k+' thành 1000 kèm cờ đánh dấu làm tròn; đồng thời cắt bỏ tên sản phẩm ở cuối chuỗi '>' để giữ lại trọn vẹn 26 ngành chính và 4 tầng ngành con.",
+        inText: "• Giá bán: '93.750 ₫'  |  Giảm giá: '25%'  |  Đã bán: '1k+'\n• Danh mục thô:\n  'Nhà Sách Tiki > Sách tiếng Việt > Sách văn học > Tiểu Thuyết > Sách Cây Cam Ngọt Của Tôi'",
+        outText: "• current_price = 93750.0 | discount = 25.0 | sold = 1000 (is_approx = True)\n• Cấp 1: Nhà Sách Tiki -> Cấp 2: Sách tiếng Việt -> Cấp 3: Sách văn học -> Cấp 4: Tiểu Thuyết (Đã cắt bỏ tên sách ở cuối!)"
+      },
+      {
+        btn: "Trạm 4: Kiểm định dữ liệu",
+        title: "Trạm 4: Kiểm định chất lượng từng bản ghi (VALID / WARNING / INVALID)",
+        files: ["src/processing/data_validator.py", "src/services/quality_service.py"],
+        desc: "Rà soát toàn bộ 199.118 bản ghi: phát hiện dòng trùng link URL, dòng thiếu giá bán hoặc thiếu trường phụ. Không bao giờ điền số 0 giả vào ô thiếu điểm sao để bảo vệ độ chính xác của trung bình ngành.",
+        inText: "• Bản ghi 1: Đủ tên, link, giá 93.750₫, sao 5.0\n• Bản ghi 2: Đủ giá & lượt bán nhưng shop bỏ trống ô Thương hiệu\n• Bản ghi 3: Giá bán = 0₫ hoặc thiếu link sản phẩm",
+        outText: "• Bản ghi 1 -> VALID (Hợp lệ chuẩn)\n• Bản ghi 2 -> WARNING (Giữ nguyên thương hiệu = NULL, vẫn đưa vào tính doanh số)\n• Bản ghi 3 -> INVALID (Cô lập khỏi báo cáo phân tích)"
+      },
+      {
+        btn: "Trạm 5: Ghép tuần & Tính bán",
+        title: "Trạm 5: Ghép mã SP xuyên tuần để tính Lượt bán mới, Tốc độ bán & Doanh số",
+        files: ["src/processing/product_matcher.py", "src/processing/metrics_calculator.py", "src/storage/duckdb_store.py"],
+        desc: "Bóc mã định danh bất biến (p74021317 + spid=74021318) từ link URL để tìm đúng mặt hàng đó giữa 2 tuần liên tiếp. Trừ tổng bán 2 tuần cho nhau để biến dữ liệu tĩnh thành số lượng bán thực trong tuần.",
+        inText: "• Mã tiki_74021317_spid_74021318:\n  - Tuần 3 (cào ngày 18/10): Đã bán 77.000 | Giá 90.000₫\n  - Tuần 4 (cào ngày 26/10): Đã bán 77.449 | Giá 93.750₫\n  - Khoảng cách thời gian thực: 7,5 ngày",
+        outText: "• Lượt bán mới trong kỳ (sales_delta) = +449 cuốn\n• Tốc độ tiêu thụ thực = 449 / 7,5 = 59,87 cuốn/ngày\n• Doanh số ước tính (theo giá TB 2 đầu kỳ) = 449 × 91.875₫ = 41,25 triệu ₫\n• Lưu vào kho DuckDB (138.020 cặp đối sánh)"
+      },
+      {
+        btn: "Trạm 6: Chạy Mô hình & AI",
+        title: "Trạm 6: Áp dụng Mô hình Thống kê, Kinh tế học & Học máy Scikit-learn",
+        files: ["src/analytics/*.py", "src/ml/clustering.py", "src/ml/trend_classifier.py", "src/ml/anomaly_detection.py"],
+        desc: "Từ kho DuckDB sạch, các mô-đun phân tích và AI tự động tìm quy luật kinh doanh, phát hiện gian lận khuyến mại, đo độ độc quyền và gom cụm chân dung sản phẩm.",
+        inText: "Dữ liệu sạch 138.020 cặp sản phẩm đa tuần trong kho DuckDB",
+        outText: "• Ma trận BCG 4 góc chiến lược & Chỉ số độc quyền HHI (0-10.000)\n• Bắt bài Nâng giá gốc giảm giá ảo & Cảnh báo bán phá giá MAP\n• Kiểm định tương quan Pearson r / Spearman ρ\n• Học máy K-Means 5 chiều + PCA 2D & Isolation Forest"
+      },
+      {
+        btn: "Trạm 7: Giao diện Web 9 Trang",
+        title: "Trạm 7: Hiển thị Dashboard 9 Phân hệ, Bộ lọc 5 tầng & Xuất Excel 6 Sheet",
+        files: ["start_dashboard.bat", "app.py", "views/0..8_*.py", "src/visualization/chart_factory.py"],
+        desc: "Người dùng mở Web tại http://127.0.0.1:8501, chọn lọc từ 26 ngành chính xuyên xuống 4 tầng ngành con tới tận sản phẩm, xem giải thích qua nút '?' trên từng sơ đồ và tải báo cáo Excel 6 Sheet.",
+        inText: "• Người dùng chọn bộ lọc:\n  Nhà Cửa - Đời Sống -> Đồ dùng phòng ăn -> Bình/ Ly giữ nhiệt\n• Di chuột vào dấu '?' cạnh tên biểu đồ",
+        outText: "• Toàn bộ KPI, Biểu đồ 1-hàng-1-hình & Bảng xếp hạng lọc tức thì\n• Khung giải thích hiện rõ: Ý nghĩa - Cách đọc - Ứng dụng\n• Xuất ngay file Bao_Cao_Quan_Tri_Tiki.xlsx (6 Sheet chuyên nghiệp)"
+      }
+    ];
+
+    let cur = 0;
+    const nav = document.getElementById("nav");
+    const view = document.getElementById("station-view");
+
+    function draw() {
+      nav.innerHTML = "";
+      DATA.forEach((d, i) => {
+        const b = document.createElement("button");
+        b.className = "st-btn" + (i === cur ? " active" : "");
+        b.textContent = d.btn;
+        b.onclick = () => { cur = i; draw(); };
+        nav.appendChild(b);
+      });
+      const item = DATA[cur];
+      const pills = item.files.map(f => `<span class="file-pill">${f}</span>`).join("");
+      view.innerHTML = `
+        <h3 style="margin:0 0 6px;font-size:17px;">${item.title}</h3>
+        <div style="margin-bottom:10px;">${pills}</div>
+        <p style="margin:0;color:#344054;font-size:14px;">${item.desc}</p>
+        <div class="io-grid">
+          <div class="io-box">
+            <div class="io-label">Dữ liệu đi vào trạm này</div>
+            <div class="mono">${item.inText}</div>
+          </div>
+          <div class="io-box after">
+            <div class="io-label">Kết quả đi ra khỏi trạm này</div>
+            <div class="mono">${item.outText}</div>
+          </div>
+        </div>
+      `;
+    }
+    draw();
+  </script>
+</body>
+</html>
